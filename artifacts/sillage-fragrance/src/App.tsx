@@ -1462,10 +1462,32 @@ type PreparedFragrance = {
   already: '' | 'shop' | 'list';
 };
 
+function shopConcentration(value: string) {
+  const known: Record<string, { title: string; field: string }> = {
+    'eau de parfum': { title: 'Eau De Parfum', field: 'Eau De Parfum (EDP)' },
+    'eau de toilette': { title: 'Eau De Toilette', field: 'Eau De Toilette (EDT)' },
+    'eau de cologne': { title: 'Eau De Cologne', field: 'Eau De Cologne (EDC)' },
+    'le parfum': { title: 'Le Parfum', field: 'Le Parfum' },
+    parfum: { title: 'Parfum', field: 'Parfum' },
+    'extrait de parfum': { title: 'Extrait De Parfum', field: 'Extrait De Parfum' },
+    'parfum intense': { title: 'Parfum Intense', field: 'Parfum Intense' },
+  };
+  return known[value.trim().toLowerCase()] ?? { title: value.trim(), field: value.trim() };
+}
+
+function shopFamily(value: string) {
+  return value.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+function shopTitle(row: PreparedFragrance) {
+  const concentration = shopConcentration(row.concentration).title;
+  return `${row.brand} ${row.name} ${concentration} ${row.size}`.replace(/\s+/g, ' ').trim();
+}
+
 function describePrepared(item: PreparedFragrance) {
   return [
     `${item.name} by ${item.brand} is a ${item.audience.toLowerCase()} fragrance${item.concentration ? `, ${item.concentration}` : ''}.`,
-    item.scentFamily ? `It belongs to the ${item.scentFamily} family.` : '',
+    item.scentFamily ? `It belongs to the ${shopFamily(item.scentFamily)} family.` : '',
     item.notes.length ? `The notes are ${item.notes.join(', ')}.` : '',
     `It is offered in a ${item.size} bottle.`,
   ].filter(Boolean).join(' ');
@@ -1492,12 +1514,14 @@ function StudioPrompt() {
   const prepare = () => {
     setError('');
     setMessage('');
-    const tidy = (value: string) => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    const catalogue = new Set((products ?? []).map((product) => tidy(product.name)));
     const seen = new Set<string>();
     const next = prepareList(list).map((row) => {
-      const label = tidy(row.name);
-      const already: PreparedFragrance['already'] = !row.known ? '' : catalogue.has(label) ? 'shop' : seen.has(label) ? 'list' : '';
+      const onShop = row.known && (products ?? []).some((product) => {
+        const found = lookupFragrance(`${product.brand} ${product.name}`);
+        return found?.fact.name === row.name && found.fact.brand === row.brand;
+      });
+      const label = `${row.brand}|${row.name}`;
+      const already: PreparedFragrance['already'] = !row.known ? '' : onShop ? 'shop' : seen.has(label) ? 'list' : '';
       if (row.known) seen.add(label);
       return { ...row, already };
     });
@@ -1533,7 +1557,7 @@ function StudioPrompt() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         status,
-        items: known.map((row, index) => ({ row: index + 1, name: row.name, brand: row.brand, audience: row.audience, size: row.size, sku: row.sku.trim(), price: row.price.replace(/[^0-9.]/g, ''), stock: row.stock.trim(), description: describePrepared(row), concentration: row.concentration, scentFamily: row.scentFamily, notes: row.notes, imageUrl: row.imageUrl.trim(), imageUrls: [] })),
+        items: known.map((row, index) => ({ row: index + 1, name: shopTitle(row), brand: row.brand, audience: row.audience, size: row.size, sku: row.sku.trim(), price: row.price.replace(/[^0-9.]/g, ''), stock: row.stock.trim(), description: describePrepared(row), concentration: shopConcentration(row.concentration).field, scentFamily: shopFamily(row.scentFamily), notes: row.notes, imageUrl: row.imageUrl.trim(), imageUrls: [] })),
       }),
     });
     const body: unknown = await response.json().catch(() => null);
@@ -1554,9 +1578,10 @@ function StudioPrompt() {
     <label className="wide">Fragrances to add<textarea className="textarea" rows={6} value={list} onChange={(event) => setList(event.target.value)} placeholder={'Lattafa Khamrah\nRasasi Hawas Ice\nYves Saint Laurent Y'} data-testid="input-studio-prompt"/></label>
     <div className="wide admin-actions"><button type="button" className="button button-outline button-small" onClick={prepare} data-testid="button-prepare-list">Prepare the list</button></div>
     {rows.map((row) => <div className={`prompt-card wide${row.known ? '' : ' unknown'}${row.already ? ' already' : ''}`} key={row.key}>
-      {row.already ? <p><strong>{row.already === 'shop' ? 'Already on the shop' : 'Repeated in this list'}: {row.name} by {row.brand}</strong></p> : row.known ? <>
-        <strong>{row.name}</strong>
-        <p className="product-size">{row.brand} · {row.audience} · {row.concentration} · {row.scentFamily} · {row.size}</p>
+      {row.already ? <p><strong>{row.already === 'shop' ? 'Already on the shop' : 'Repeated in this list'}: {shopTitle(row)}</strong></p> : row.known ? <>
+        <p className="product-brand">{row.brand}</p>
+        <h3 className="product-name">{shopTitle(row)}</h3>
+        <p className="product-size">{shopFamily(row.scentFamily) || row.audience}</p>
         <p className="product-size">{row.notes.join(' · ')}</p>
         <div className="prompt-fields">
           <input className="field" value={row.sku} onChange={(event) => setRow(row.key, 'sku', event.target.value)} placeholder="Code" aria-label={`Code for ${row.name}`} data-testid={`input-list-code-${row.key}`}/>
