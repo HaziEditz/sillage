@@ -1459,6 +1459,7 @@ type PreparedFragrance = {
   price: string;
   stock: string;
   imageUrl: string;
+  already: '' | 'shop' | 'list';
 };
 
 function describePrepared(item: PreparedFragrance) {
@@ -1473,13 +1474,14 @@ function describePrepared(item: PreparedFragrance) {
 function prepareList(value: string): PreparedFragrance[] {
   return value.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 20).map((query, index) => {
     const found = lookupFragrance(query);
-    if (!found) return { key: `${index}-${query}`, known: false, query, name: query, brand: '', audience: '', concentration: '', scentFamily: '', notes: [], size: '100ml', sku: '', price: '', stock: '', imageUrl: '' };
-    return { key: `${index}-${found.fact.brand}-${found.fact.name}`, known: true, query, name: found.fact.name, brand: found.fact.brand, audience: found.fact.audience, concentration: found.fact.concentration, scentFamily: found.fact.scentFamily, notes: found.fact.notes, size: found.size, sku: '', price: '', stock: '', imageUrl: '' };
+    if (!found) return { key: `${index}-${query}`, known: false, already: '' as const, query, name: query, brand: '', audience: '', concentration: '', scentFamily: '', notes: [], size: '100ml', sku: '', price: '', stock: '', imageUrl: '' };
+    return { key: `${index}-${found.fact.brand}-${found.fact.name}`, known: true, already: '' as const, query, name: found.fact.name, brand: found.fact.brand, audience: found.fact.audience, concentration: found.fact.concentration, scentFamily: found.fact.scentFamily, notes: found.fact.notes, size: found.size, sku: '', price: '', stock: '', imageUrl: '' };
   });
 }
 
 function StudioPrompt() {
   const qc = useQueryClient();
+  const { data: products } = useGetAdminProducts({ query: { queryKey: getGetAdminProductsQueryKey() } });
   const [list, setList] = useState('');
   const [rows, setRows] = useState<PreparedFragrance[]>([]);
   const [status, setStatus] = useState<'draft' | 'published'>('draft');
@@ -1490,24 +1492,36 @@ function StudioPrompt() {
   const prepare = () => {
     setError('');
     setMessage('');
-    const next = prepareList(list);
+    const tidy = (value: string) => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const catalogue = new Set((products ?? []).map((product) => tidy(product.name)));
+    const seen = new Set<string>();
+    const next = prepareList(list).map((row) => {
+      const label = tidy(row.name);
+      const already: PreparedFragrance['already'] = !row.known ? '' : catalogue.has(label) ? 'shop' : seen.has(label) ? 'list' : '';
+      if (row.known) seen.add(label);
+      return { ...row, already };
+    });
     if (!next.length) { setError('Paste at least one fragrance name.'); return; }
     setRows(next);
     const unknown = next.filter((row) => !row.known).map((row) => row.query);
-    if (unknown.length) {
-      const warning = unknown.length === next.length
-        ? `None of these are recognised: ${unknown.join(', ')}. Check the spelling, or add them with Add fragrance.`
-        : `Not recognised: ${unknown.join(', ')}. ${unknown.length === 1 ? 'That one was' : 'Those were'} left out. The others can still be added.`;
-      setError(warning);
-      window.alert(warning);
+    const added = next.filter((row) => row.already === 'shop').map((row) => `${row.name} by ${row.brand}`);
+    const repeated = next.filter((row) => row.already === 'list').map((row) => `${row.name} by ${row.brand}`);
+    const warnings = [
+      unknown.length ? (unknown.length === next.length ? `None of these are recognised: ${unknown.join(', ')}. Check the spelling, or add them with Add fragrance.` : `Not recognised: ${unknown.join(', ')}. ${unknown.length === 1 ? 'That one was' : 'Those were'} left out. The others can still be added.`) : '',
+      added.length ? `Already on the shop: ${added.join(', ')}. ${added.length === 1 ? 'It was' : 'They were'} left out so it is not added twice.` : '',
+      repeated.length ? `Repeated in this list: ${repeated.join(', ')}.` : '',
+    ].filter(Boolean);
+    if (warnings.length) {
+      setError(warnings.join(' '));
+      window.alert(warnings.join('\n\n'));
     }
   };
   const run = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
     setMessage('');
-    const known = rows.filter((row) => row.known);
-    if (!known.length) { setError('None of those names were recognised. Check the spelling and prepare the list again.'); return; }
+    const known = rows.filter((row) => row.known && !row.already);
+    if (!known.length) { setError(rows.some((row) => row.already === 'shop') ? 'Those fragrances are already on the shop.' : 'None of those names were recognised. Check the spelling and prepare the list again.'); return; }
     if (known.some((row) => !row.sku.trim() || !row.price.trim() || !row.stock.trim() || !row.imageUrl.trim())) {
       setError('Each recognised fragrance needs a code, a price, a quantity, and a photo link.');
       return;
@@ -1539,8 +1553,8 @@ function StudioPrompt() {
     <div className="wide"><span className="eyebrow">Studio list</span><p className="product-size" style={{margin:'6px 0 0'}}>Paste one fragrance per line. The brand, description, notes, scent family and concentration are filled in. You add the code, price, quantity and photo.</p></div>
     <label className="wide">Fragrances to add<textarea className="textarea" rows={6} value={list} onChange={(event) => setList(event.target.value)} placeholder={'Lattafa Khamrah\nRasasi Hawas Ice\nYves Saint Laurent Y'} data-testid="input-studio-prompt"/></label>
     <div className="wide admin-actions"><button type="button" className="button button-outline button-small" onClick={prepare} data-testid="button-prepare-list">Prepare the list</button></div>
-    {rows.map((row) => <div className={`prompt-card wide${row.known ? '' : ' unknown'}`} key={row.key}>
-      {row.known ? <>
+    {rows.map((row) => <div className={`prompt-card wide${row.known ? '' : ' unknown'}${row.already ? ' already' : ''}`} key={row.key}>
+      {row.already ? <p><strong>{row.already === 'shop' ? 'Already on the shop' : 'Repeated in this list'}: {row.name} by {row.brand}</strong></p> : row.known ? <>
         <strong>{row.name}</strong>
         <p className="product-size">{row.brand} · {row.audience} · {row.concentration} · {row.scentFamily} · {row.size}</p>
         <p className="product-size">{row.notes.join(' · ')}</p>
@@ -1552,7 +1566,7 @@ function StudioPrompt() {
         </div>
       </> : <p><strong>Not recognised: {row.query}</strong></p>}
     </div>)}
-    {!!rows.some((row) => row.known) && <>
+    {!!rows.some((row) => row.known && !row.already) && <>
       <label>Save as<select className="select" value={status} onChange={(event) => setStatus(event.target.value === 'published' ? 'published' : 'draft')}><option value="draft">Draft, so you can check it</option><option value="published">Published on the shop</option></select></label>
       <div className="wide admin-actions"><button className="button button-small" disabled={busy} data-testid="button-studio-prompt">{busy ? 'Adding…' : 'Add this list'}</button></div>
     </>}

@@ -1021,6 +1021,15 @@ router.post("/admin/products/bulk", requireAdmin, async (req, res): Promise<void
       continue;
     }
     seen.add(key);
+    const [existing] = await db
+      .select({ id: productsTable.id })
+      .from(productsTable)
+      .where(ilike(productsTable.name, name))
+      .limit(1);
+    if (existing) {
+      errors.push({ row, error: `${name} is already on the shop.` });
+      continue;
+    }
     const baseSlug = slugify(name) || `fragrance-${randomUUID().slice(0, 8)}`;
     const slug = `${baseSlug}-${randomUUID().slice(0, 6)}`;
     try {

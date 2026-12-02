@@ -274,7 +274,7 @@ button { cursor: pointer; }
 .variant-row { display:grid; grid-template-columns:1fr 1fr 1fr 1fr auto; gap:8px; margin:8px 0; }
 .bulk-row { display:grid; grid-template-columns:1.3fr 1fr .8fr .7fr .9fr .7fr .55fr auto; gap:8px; margin:8px 0; align-items:center; }
 .prompt-card { border-top:1px solid #d8d3ca; padding-top:12px; }
-.prompt-card.unknown { border-color:#a86256; color:#8c4438; }
+.prompt-card.unknown, .prompt-card.already { border-color:#a86256; color:#8c4438; }
 .prompt-card strong { font-family:var(--app-font-serif); font-size:22px; font-weight:400; }
 .prompt-fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:8px; }
 .auth-wrap { min-height:75vh; display:grid; place-items:center; padding:60px 20px; }
