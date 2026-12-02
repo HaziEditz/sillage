@@ -193,7 +193,7 @@ button { cursor: pointer; }
 .detail-info h1 { font:400 clamp(44px,6vw,70px)/1 var(--app-font-serif); letter-spacing:-.05em; margin:12px 0; }
 .detail-brand { text-transform:uppercase; font-size:10px; letter-spacing:.18em; color:#77736b; }
 .detail-price { font-size:15px; margin:22px 0 30px; }
-.detail-description { color:#706d65; font-size:13px; line-height:1.9; max-width:470px; }
+.detail-description { color:#706d65; font-size:13px; line-height:1.9; max-width:470px; white-space:pre-line; }
 .variant-list { display:flex; gap:8px; margin:13px 0 22px; flex-wrap:wrap; }
 .variant-option { background:transparent; border:1px solid #d0cbc1; padding:12px 17px; font-size:11px; }
 .variant-option.selected { background:#292723; color:#f6f2e9; border-color:#292723; }

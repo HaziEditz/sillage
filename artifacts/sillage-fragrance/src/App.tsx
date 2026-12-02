@@ -1484,13 +1484,45 @@ function shopTitle(row: PreparedFragrance) {
   return `${row.brand} ${row.name} ${concentration} ${row.size}`.replace(/\s+/g, ' ').trim();
 }
 
+function listNotes(notes: string[]) {
+  const words = notes.map((note) => note.toLowerCase());
+  if (words.length <= 1) return words[0] ?? '';
+  if (words.length === 2) return `${words[0]} and ${words[1]}`;
+  return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
+}
+
+function notePyramid(notes: string[]) {
+  if (notes.length <= 2) return { opening: notes, heart: [] as string[], base: [] as string[] };
+  const openingCount = Math.max(1, Math.ceil(notes.length / 3));
+  const baseCount = Math.max(1, Math.floor(notes.length / 3));
+  return { opening: notes.slice(0, openingCount), heart: notes.slice(openingCount, Math.max(openingCount, notes.length - baseCount)), base: notes.slice(notes.length - baseCount) };
+}
+
+function descriptionVoice(family: string, audience: string) {
+  const kind = family.toLowerCase();
+  const masculine = audience === 'Men' ? 'masculine ' : '';
+  if (/gourmand|vanilla|honey|coffee/.test(kind)) return { opening: `rich, warm and indulgent ${masculine}`, combines: 'sweet gourmand accords, warm spice and a smooth, comforting finish', close: 'Rich, distinctive and inviting', finish: 'warm and comforting', drawn: 'warm, sweet and expressive scent profiles' };
+  if (/aquatic|fresh|citrus/.test(kind)) return { opening: `fresh, bright and energetic ${masculine}`, combines: 'crisp citrus, aromatic freshness and smooth woody accords', close: 'Fresh, vibrant and effortlessly versatile', finish: 'clean and refreshing', drawn: 'crisp, modern fragrances' };
+  if (/leather/.test(kind)) return { opening: `bold and distinctive ${masculine}`, combines: 'rich leather, warm woods and a deep aromatic character', close: 'Bold, refined and memorable', finish: 'warm and leathered', drawn: 'deep, characterful fragrances' };
+  if (/spicy|oriental/.test(kind)) return { opening: `bold, warm and captivating ${masculine}`, combines: 'fresh opening notes, warming spices and rich woody accords', close: 'Bold, warm and sophisticated', finish: 'warm and lasting', drawn: 'warm, spicy and expressive fragrances' };
+  if (/floral/.test(kind)) return { opening: `elegant and refined ${masculine}`, combines: 'bright freshness, a floral heart and a smooth, polished base', close: 'Elegant, radiant and beautifully balanced', finish: 'soft and refined', drawn: 'floral fragrances with depth' };
+  return { opening: `refined and distinctive ${masculine}`, combines: 'a bright opening, a composed heart and a smooth woody base', close: 'Confident, modern and effortlessly versatile', finish: 'smooth and lasting', drawn: 'fragrances with character and depth' };
+}
+
 function describePrepared(item: PreparedFragrance) {
-  return [
-    `${item.name} by ${item.brand} is a ${item.audience.toLowerCase()} fragrance${item.concentration ? `, ${item.concentration}` : ''}.`,
-    item.scentFamily ? `It belongs to the ${shopFamily(item.scentFamily)} family.` : '',
-    item.notes.length ? `The notes are ${item.notes.join(', ')}.` : '',
-    `It is offered in a ${item.size} bottle.`,
-  ].filter(Boolean).join(' ');
+  const concentration = shopConcentration(item.concentration).title.replace(/\bDe\b/g, 'de');
+  const voice = descriptionVoice(item.scentFamily, item.audience);
+  const heading = `${item.brand} ${item.name}${concentration ? ` ${concentration}` : ''} is a ${voice.opening.trim()} fragrance that combines ${voice.combines}.`;
+  const pyramid = notePyramid(item.notes);
+  const journey = pyramid.opening.length
+    ? [
+      `The fragrance opens with ${listNotes(pyramid.opening)}, creating a clear introduction.`,
+      pyramid.heart.length ? `At its heart, ${listNotes(pyramid.heart)} ${pyramid.heart.length === 1 ? 'brings' : 'bring'} depth and character.` : '',
+      pyramid.base.length ? `The fragrance settles into ${listNotes(pyramid.base)}, leaving a ${voice.finish} finish.` : '',
+    ].filter(Boolean).join(' ')
+    : `It sits in the ${shopFamily(item.scentFamily)} family, with a ${voice.finish} character.`;
+  const close = `${voice.close}, ${item.name} is a fragrance for those drawn to ${voice.drawn}.`;
+  return [heading, journey, close].join('\n\n');
 }
 
 function prepareList(value: string): PreparedFragrance[] {
@@ -1583,6 +1615,7 @@ function StudioPrompt() {
         <h3 className="product-name">{shopTitle(row)}</h3>
         <p className="product-size">{shopFamily(row.scentFamily) || row.audience}</p>
         <p className="product-size">{row.notes.join(' · ')}</p>
+        <p className="detail-description" style={{maxWidth:'none', marginTop:8}}>{describePrepared(row)}</p>
         <div className="prompt-fields">
           <input className="field" value={row.sku} onChange={(event) => setRow(row.key, 'sku', event.target.value)} placeholder="Code" aria-label={`Code for ${row.name}`} data-testid={`input-list-code-${row.key}`}/>
           <input className="field" value={row.price} onChange={(event) => setRow(row.key, 'price', event.target.value)} placeholder="Price" inputMode="decimal" aria-label={`Price for ${row.name}`}/>
