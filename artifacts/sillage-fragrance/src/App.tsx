@@ -17,6 +17,7 @@ import {
 } from '@workspace/api-client-react';
 import type { CheckoutInput, Order, Product, ProductInput, ProductUpdate, ProductVariant } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { lookupFragrance } from '@/fragrance-facts';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
@@ -1443,74 +1444,118 @@ function BulkAdd({ onClose }: { onClose: () => void }) {
   </form>;
 }
 
-function studioCode(brand: string, name: string, size: string) {
-  const piece = (value: string, length: number) => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/gi, '').slice(0, length).toUpperCase();
-  const ml = size.replace(/\D/g, '') || '100';
-  return `${piece(brand, 3)}-${piece(name, 8)}-${ml}`;
+type PreparedFragrance = {
+  key: string;
+  known: boolean;
+  query: string;
+  name: string;
+  brand: string;
+  audience: string;
+  concentration: string;
+  scentFamily: string;
+  notes: string[];
+  size: string;
+  sku: string;
+  price: string;
+  stock: string;
+  imageUrl: string;
+};
+
+function describePrepared(item: PreparedFragrance) {
+  return [
+    `${item.name} by ${item.brand} is a ${item.audience.toLowerCase()} fragrance${item.concentration ? `, ${item.concentration}` : ''}.`,
+    item.scentFamily ? `It belongs to the ${item.scentFamily} family.` : '',
+    item.notes.length ? `The notes are ${item.notes.join(', ')}.` : '',
+    `It is offered in a ${item.size} bottle.`,
+  ].filter(Boolean).join(' ');
 }
 
-const emptyPrompt = { name: '', brand: '', price: '', size: '100ml', stock: '1', audience: 'Unisex', concentration: '', scentFamily: '', notes: '', imageUrl: '', description: '', status: 'draft' as 'draft' | 'published' };
+function prepareList(value: string): PreparedFragrance[] {
+  return value.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 20).map((query, index) => {
+    const found = lookupFragrance(query);
+    if (!found) return { key: `${index}-${query}`, known: false, query, name: query, brand: '', audience: '', concentration: '', scentFamily: '', notes: [], size: '100ml', sku: '', price: '', stock: '', imageUrl: '' };
+    return { key: `${index}-${found.fact.brand}-${found.fact.name}`, known: true, query, name: found.fact.name, brand: found.fact.brand, audience: found.fact.audience, concentration: found.fact.concentration, scentFamily: found.fact.scentFamily, notes: found.fact.notes, size: found.size, sku: '', price: '', stock: '', imageUrl: '' };
+  });
+}
 
 function StudioPrompt() {
   const qc = useQueryClient();
-  const [form, setForm] = useState(emptyPrompt);
+  const [list, setList] = useState('');
+  const [rows, setRows] = useState<PreparedFragrance[]>([]);
+  const [status, setStatus] = useState<'draft' | 'published'>('draft');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const set = (key: keyof typeof emptyPrompt, value: string) => setForm((current) => ({ ...current, [key]: value }));
+  const setRow = (key: string, field: 'sku' | 'price' | 'stock' | 'imageUrl', value: string) => setRows((current) => current.map((row) => row.key === key ? { ...row, [field]: value } : row));
+  const prepare = () => {
+    setError('');
+    setMessage('');
+    const next = prepareList(list);
+    if (!next.length) { setError('Paste at least one fragrance name.'); return; }
+    setRows(next);
+    const unknown = next.filter((row) => !row.known).map((row) => row.query);
+    if (unknown.length) {
+      const warning = unknown.length === next.length
+        ? `None of these are recognised: ${unknown.join(', ')}. Check the spelling, or add them with Add fragrance.`
+        : `Not recognised: ${unknown.join(', ')}. ${unknown.length === 1 ? 'That one was' : 'Those were'} left out. The others can still be added.`;
+      setError(warning);
+      window.alert(warning);
+    }
+  };
   const run = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
     setMessage('');
-    const name = form.name.trim();
-    const brand = form.brand.trim();
-    const price = form.price.replace(/[^0-9.]/g, '');
-    if (!name || !brand) { setError('Add the name and the brand.'); return; }
-    if (!price) { setError('Add the price, like 75.'); return; }
-    const notes = form.notes.split(',').map((note) => note.trim()).filter(Boolean);
-    const size = form.size.trim() || '100ml';
-    const who = form.audience || 'Unisex';
-    const description = form.description.trim() || [
-      `${name} by ${brand} is a ${who.toLowerCase()} fragrance${form.concentration.trim() ? `, ${form.concentration.trim()}` : ''}.`,
-      form.scentFamily.trim() ? `It belongs to the ${form.scentFamily.trim()} family.` : '',
-      notes.length ? `The notes are ${notes.join(', ')}.` : '',
-      `It is offered in a ${size} bottle.`,
-    ].filter(Boolean).join(' ');
+    const known = rows.filter((row) => row.known);
+    if (!known.length) { setError('None of those names were recognised. Check the spelling and prepare the list again.'); return; }
+    if (known.some((row) => !row.sku.trim() || !row.price.trim() || !row.stock.trim() || !row.imageUrl.trim())) {
+      setError('Each recognised fragrance needs a code, a price, a quantity, and a photo link.');
+      return;
+    }
     setBusy(true);
     const response = await fetch('/api/admin/products/bulk', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: form.status, items: [{ row: 1, name, brand, audience: who, size, sku: studioCode(brand, name, size), price, stock: form.stock.trim() || '1', description, concentration: form.concentration.trim(), scentFamily: form.scentFamily.trim(), notes, imageUrl: form.imageUrl.trim(), imageUrls: [] }] }),
+      body: JSON.stringify({
+        status,
+        items: known.map((row, index) => ({ row: index + 1, name: row.name, brand: row.brand, audience: row.audience, size: row.size, sku: row.sku.trim(), price: row.price.replace(/[^0-9.]/g, ''), stock: row.stock.trim(), description: describePrepared(row), concentration: row.concentration, scentFamily: row.scentFamily, notes: row.notes, imageUrl: row.imageUrl.trim(), imageUrls: [] })),
+      }),
     });
     const body: unknown = await response.json().catch(() => null);
     setBusy(false);
     const result = body && typeof body === 'object' ? body as { created?: number; names?: string[]; errors?: { row: number; error: string }[]; error?: string } : null;
     if (!response.ok && !result?.created) {
-      setError(result?.errors?.map((item) => item.error).join(' ') || result?.error || 'Could not add that fragrance.');
+      setError(result?.errors?.map((item) => `Row ${item.row}: ${item.error}`).join(' ') || result?.error || 'Could not add that list.');
       return;
     }
     await qc.invalidateQueries({ queryKey: getGetAdminProductsQueryKey() });
     await qc.invalidateQueries({ queryKey: getGetProductsQueryKey() });
     await qc.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() });
-    setMessage(`${name} ${form.status === 'published' ? 'is on the shop' : 'was saved as a draft'}. The 2 ml sample is added when it is published and in stock.`);
-    setForm(emptyPrompt);
+    setMessage(result?.errors?.length ? `${result.created ?? 0} added. ${result.errors.map((item) => `Row ${item.row}: ${item.error}`).join(' ')}` : `${result?.names?.join(', ') || 'The list'} ${status === 'published' ? 'is on the shop' : 'was saved as drafts'}.`);
+    if (!result?.errors?.length) { setList(''); setRows([]); }
   };
   return <form className="admin-form" onSubmit={(event) => void run(event)}>
-    <div className="wide"><span className="eyebrow">Studio prompt</span><p className="product-size" style={{margin:'6px 0 0'}}>Fill the boxes. The description is written for you if you leave it blank.</p></div>
-    <label>Name<input className="field" value={form.name} onChange={(event) => set('name', event.target.value)} placeholder="Khamrah" data-testid="input-prompt-name"/></label>
-    <label>Brand<input className="field" value={form.brand} onChange={(event) => set('brand', event.target.value)} placeholder="Lattafa" data-testid="input-prompt-brand"/></label>
-    <label>Price<input className="field" value={form.price} onChange={(event) => set('price', event.target.value)} placeholder="75" inputMode="decimal" data-testid="input-prompt-price"/></label>
-    <label>Size<input className="field" value={form.size} onChange={(event) => set('size', event.target.value)} placeholder="100ml" data-testid="input-prompt-size"/></label>
-    <label>Stock<input className="field" value={form.stock} onChange={(event) => set('stock', event.target.value)} inputMode="numeric" data-testid="input-prompt-stock"/></label>
-    <label>For<select className="select" value={form.audience} onChange={(event) => set('audience', event.target.value)} data-testid="select-prompt-audience"><option>Unisex</option><option>Men</option><option>Women</option></select></label>
-    <label>Concentration<input className="field" value={form.concentration} onChange={(event) => set('concentration', event.target.value)} placeholder="Eau de Parfum" data-testid="input-prompt-concentration"/></label>
-    <label>Scent family<input className="field" value={form.scentFamily} onChange={(event) => set('scentFamily', event.target.value)} placeholder="Oriental" data-testid="input-prompt-family"/></label>
-    <label className="wide">Notes, separated by commas<input className="field" value={form.notes} onChange={(event) => set('notes', event.target.value)} placeholder="dates, vanilla, amber" data-testid="input-prompt-notes"/></label>
-    <label className="wide">Photo link<input className="field" value={form.imageUrl} onChange={(event) => set('imageUrl', event.target.value)} placeholder="https://…" data-testid="input-prompt-photo"/></label>
-    <label className="wide">Description, optional<textarea className="textarea" rows={3} value={form.description} onChange={(event) => set('description', event.target.value)} placeholder="Leave blank and one is written from the boxes above." data-testid="input-prompt-description"/></label>
-    <label>Save as<select className="select" value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value === 'published' ? 'published' : 'draft' }))} data-testid="select-prompt-status"><option value="draft">Draft, so you can check it</option><option value="published">Published on the shop</option></select></label>
-    <div className="wide admin-actions"><button className="button button-small" disabled={busy} data-testid="button-studio-prompt">{busy ? 'Adding…' : 'Add this fragrance'}</button></div>
+    <div className="wide"><span className="eyebrow">Studio list</span><p className="product-size" style={{margin:'6px 0 0'}}>Paste one fragrance per line. The brand, description, notes, scent family and concentration are filled in. You add the code, price, quantity and photo.</p></div>
+    <label className="wide">Fragrances to add<textarea className="textarea" rows={6} value={list} onChange={(event) => setList(event.target.value)} placeholder={'Lattafa Khamrah\nRasasi Hawas Ice\nYves Saint Laurent Y'} data-testid="input-studio-prompt"/></label>
+    <div className="wide admin-actions"><button type="button" className="button button-outline button-small" onClick={prepare} data-testid="button-prepare-list">Prepare the list</button></div>
+    {rows.map((row) => <div className={`prompt-card wide${row.known ? '' : ' unknown'}`} key={row.key}>
+      {row.known ? <>
+        <strong>{row.name}</strong>
+        <p className="product-size">{row.brand} · {row.audience} · {row.concentration} · {row.scentFamily} · {row.size}</p>
+        <p className="product-size">{row.notes.join(' · ')}</p>
+        <div className="prompt-fields">
+          <input className="field" value={row.sku} onChange={(event) => setRow(row.key, 'sku', event.target.value)} placeholder="Code" aria-label={`Code for ${row.name}`} data-testid={`input-list-code-${row.key}`}/>
+          <input className="field" value={row.price} onChange={(event) => setRow(row.key, 'price', event.target.value)} placeholder="Price" inputMode="decimal" aria-label={`Price for ${row.name}`}/>
+          <input className="field" value={row.stock} onChange={(event) => setRow(row.key, 'stock', event.target.value)} placeholder="Quantity" inputMode="numeric" aria-label={`Quantity for ${row.name}`}/>
+          <input className="field" value={row.imageUrl} onChange={(event) => setRow(row.key, 'imageUrl', event.target.value)} placeholder="Photo link https://…" aria-label={`Photo for ${row.name}`}/>
+        </div>
+      </> : <p><strong>Not recognised: {row.query}</strong></p>}
+    </div>)}
+    {!!rows.some((row) => row.known) && <>
+      <label>Save as<select className="select" value={status} onChange={(event) => setStatus(event.target.value === 'published' ? 'published' : 'draft')}><option value="draft">Draft, so you can check it</option><option value="published">Published on the shop</option></select></label>
+      <div className="wide admin-actions"><button className="button button-small" disabled={busy} data-testid="button-studio-prompt">{busy ? 'Adding…' : 'Add this list'}</button></div>
+    </>}
     {error && <div className="notice error wide">{error}</div>}
     {message && <div className="notice wide">{message}</div>}
   </form>;
