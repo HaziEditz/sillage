@@ -272,6 +272,7 @@ button { cursor: pointer; }
 .admin-form label, .checkout-form label { display:grid; gap:7px; text-transform:uppercase; letter-spacing:.1em; font-size:9px; color:#706d65; }
 .variant-editor { grid-column:1/-1; border-top:1px solid #d8d3ca; padding-top:15px; }
 .variant-row { display:grid; grid-template-columns:1fr 1fr 1fr 1fr auto; gap:8px; margin:8px 0; }
+.bulk-row { display:grid; grid-template-columns:1.3fr 1fr .8fr .7fr .9fr .7fr .55fr auto; gap:8px; margin:8px 0; align-items:center; }
 .auth-wrap { min-height:75vh; display:grid; place-items:center; padding:60px 20px; }
 .auth-card { width:min(460px,100%); border:1px solid #d8d3ca; padding:42px; background:#f6f3ec; }
 .auth-card h1 { font:400 38px var(--app-font-serif); margin:0 0 10px; }
@@ -414,7 +415,7 @@ button { cursor: pointer; }
  .metric { padding:15px; min-height:105px; }
  .metric strong { font-size:26px; }
  .admin-form { padding:16px; }
- .variant-row { grid-template-columns:1fr 1fr; }
+ .variant-row, .bulk-row { grid-template-columns:1fr 1fr; }
  .variant-row .field { min-width:0; }
  .auth-card { padding:28px 22px; }
  .account-heading { padding:48px 0 28px; }

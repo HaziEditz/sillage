@@ -207,6 +207,22 @@ function slugify(value: string) {
     .replace(/^-|-$/g, "");
 }
 
+function textOrNull(value: unknown) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed.slice(0, 80) : null;
+}
+
+function httpsPhoto(value: unknown) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function money(minor: number) {
   return (minor / 100).toFixed(2);
 }
@@ -957,6 +973,95 @@ router.post("/admin/products", requireAdmin, async (req, res): Promise<void> => 
     const duplicate = /23505|unique|duplicate/i.test(details);
     res.status(409).json({ error: duplicate ? "That code is already used on another fragrance. Each size needs its own code." : "Could not save this fragrance. Check the details and try again." });
   }
+});
+
+router.post("/admin/products/bulk", requireAdmin, async (req, res): Promise<void> => {
+  const status = req.body?.status === "published" ? "published" : "draft";
+  const raw = Array.isArray(req.body?.items) ? req.body.items : null;
+  if (!raw?.length) {
+    res.status(400).json({ error: "Add at least one fragrance." });
+    return;
+  }
+  if (raw.length > 20) {
+    res.status(400).json({ error: "Add up to 20 fragrances at a time." });
+    return;
+  }
+  const seen = new Set<string>();
+  const created: string[] = [];
+  const errors: { row: number; error: string }[] = [];
+  for (const item of raw) {
+    const row = Number.isInteger(Number(item?.row)) ? Number(item.row) : raw.indexOf(item) + 1;
+    const name = typeof item?.name === "string" ? item.name.trim() : "";
+    const brand = typeof item?.brand === "string" ? item.brand.trim() : "";
+    const audience = typeof item?.audience === "string" ? item.audience.trim() : "";
+    const size = typeof item?.size === "string" ? item.size.trim() : "";
+    const sku = typeof item?.sku === "string" ? item.sku.trim() : "";
+    const priceRaw = typeof item?.price === "string" ? item.price.trim() : item?.price;
+    const priceMinor = Math.round(Number(priceRaw) * 100);
+    const stock = Number(item?.stock);
+    if (!name || !brand || !audience || !size || !sku) {
+      errors.push({ row, error: "Name, brand, audience, size and code are required." });
+      continue;
+    }
+    if (priceRaw === "" || priceRaw == null) {
+      errors.push({ row, error: "Enter a price like 95.00." });
+      continue;
+    }
+    if (isSampleSku(sku)) {
+      errors.push({ row, error: "Sample codes are kept automatically. Use a bottle code." });
+      continue;
+    }
+    if (!Number.isInteger(priceMinor) || priceMinor < 0 || !Number.isInteger(stock) || stock < 0) {
+      errors.push({ row, error: "Enter a price like 95.00 and a whole number for stock." });
+      continue;
+    }
+    const key = sku.toLowerCase();
+    if (seen.has(key)) {
+      errors.push({ row, error: "That code is repeated in this list." });
+      continue;
+    }
+    seen.add(key);
+    const baseSlug = slugify(name) || `fragrance-${randomUUID().slice(0, 8)}`;
+    const slug = `${baseSlug}-${randomUUID().slice(0, 6)}`;
+    try {
+      await db.transaction(async (tx) => {
+        const imageUrl = httpsPhoto(item?.imageUrl);
+        const imageUrls = Array.isArray(item?.imageUrls) ? item.imageUrls.map(httpsPhoto).filter((url): url is string => Boolean(url) && url !== imageUrl).slice(0, 8) : [];
+        if ((item?.imageUrl || (Array.isArray(item?.imageUrls) && item.imageUrls.length)) && !imageUrl && imageUrls.length === 0) {
+          throw new Error("photo");
+        }
+        const notes = Array.isArray(item?.notes) ? item.notes.map((note: unknown) => typeof note === "string" ? note.trim() : "").filter(Boolean).slice(0, 20) : [];
+        const [product] = await tx.insert(productsTable).values({
+          name,
+          slug,
+          brand,
+          description: typeof item?.description === "string" ? item.description.trim().slice(0, 2000) : "",
+          audience,
+          concentration: textOrNull(item?.concentration),
+          scentFamily: textOrNull(item?.scentFamily),
+          status,
+          featured: false,
+          bestseller: false,
+          notes,
+          imageUrl,
+          imageUrls,
+        }).returning();
+        await tx.insert(productVariantsTable).values({
+          productId: product.id,
+          size,
+          sku,
+          priceMinor,
+          stock,
+        });
+      });
+      created.push(name);
+    } catch (error) {
+      const duplicate = /23505|unique|duplicate/i.test(JSON.stringify(error));
+      const photo = error instanceof Error && error.message === "photo";
+      errors.push({ row, error: photo ? "The photo needs a full link starting with https://." : duplicate ? "That code is already used on another fragrance." : "Could not save this row." });
+    }
+  }
+  res.status(created.length ? 201 : 400).json({ created: created.length, names: created, errors });
 });
 
 function parseVariantEdits(body: unknown) {

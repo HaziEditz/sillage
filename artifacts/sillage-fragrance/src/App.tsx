@@ -1378,9 +1378,148 @@ function ProductEditor({product,onClose}:{product?:Product;onClose:()=>void}) {
   </form>;
 }
 
+type BulkDraft = { name: string; brand: string; audience: string; size: string; sku: string; price: string; stock: string };
+const blankBulk = (): BulkDraft => ({ name: '', brand: '', audience: '', size: '100ml', sku: '', price: '', stock: '1' });
+
+function BulkAdd({ onClose }: { onClose: () => void }) {
+  const qc = useQueryClient();
+  const [rows, setRows] = useState<BulkDraft[]>(() => Array.from({ length: 10 }, blankBulk));
+  const [status, setStatus] = useState<'draft' | 'published'>('published');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const setRow = (index: number, key: keyof BulkDraft, value: string) => setRows((current) => current.map((row, i) => i === index ? { ...row, [key]: value } : row));
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError('');
+    const items = rows.filter((row) => row.name.trim() || row.brand.trim() || row.sku.trim() || row.price.trim());
+    if (!items.length) { setError('Fill in at least one fragrance.'); return; }
+    setBusy(true);
+    const response = await fetch('/api/admin/products/bulk', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, items: items.map((row) => ({ ...row, row: rows.indexOf(row) + 1 })) }),
+    });
+    const body: unknown = await response.json().catch(() => null);
+    setBusy(false);
+    const result = body && typeof body === 'object' ? body as { created?: number; errors?: { row: number; error: string }[]; error?: string } : null;
+    if (!response.ok && !result?.created) {
+      const detail = result?.errors?.map((item) => `Row ${item.row}: ${item.error}`).join(' ') || result?.error || 'Could not add these fragrances.';
+      setError(detail);
+      return;
+    }
+    await qc.invalidateQueries({ queryKey: getGetAdminProductsQueryKey() });
+    await qc.invalidateQueries({ queryKey: getGetProductsQueryKey() });
+    await qc.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() });
+    if (result?.errors?.length) {
+      setError(`${result.created ?? 0} added. ${result.errors.map((item) => `Row ${item.row}: ${item.error}`).join(' ')}`);
+      return;
+    }
+    onClose();
+  };
+  return <form className="admin-form" onSubmit={(event) => void submit(event)}>
+    <div className="wide" style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}>
+      <span className="eyebrow">Add up to 20</span>
+      <button type="button" className="icon-button" onClick={onClose} aria-label="Close bulk add"><X size={17}/></button>
+    </div>
+    <p className="product-size wide" style={{margin:0}}>Each row is one bottle. Leave a row blank to skip it. Photos, notes and extra sizes can be added afterwards by editing the fragrance.</p>
+    <label>Status<select className="select" value={status} onChange={(event) => setStatus(event.target.value as 'draft' | 'published')}><option value="published">Published</option><option value="draft">Draft</option></select></label>
+    <div className="wide">{rows.map((row, index) => <div className="bulk-row" key={index}>
+      <input className="field" placeholder="Name" aria-label={`Fragrance ${index + 1} name`} value={row.name} onChange={(event) => setRow(index, 'name', event.target.value)}/>
+      <input className="field" placeholder="Brand" aria-label={`Fragrance ${index + 1} brand`} value={row.brand} onChange={(event) => setRow(index, 'brand', event.target.value)}/>
+      <input className="field" placeholder="Men, Women or Unisex" aria-label={`Fragrance ${index + 1} audience`} value={row.audience} onChange={(event) => setRow(index, 'audience', event.target.value)}/>
+      <input className="field" placeholder="Size" aria-label={`Fragrance ${index + 1} size`} value={row.size} onChange={(event) => setRow(index, 'size', event.target.value)}/>
+      <input className="field" placeholder="Code" aria-label={`Fragrance ${index + 1} code`} value={row.sku} onChange={(event) => setRow(index, 'sku', event.target.value)}/>
+      <input className="field" type="number" min="0" step=".01" placeholder="Price" aria-label={`Fragrance ${index + 1} price`} value={row.price} onChange={(event) => setRow(index, 'price', event.target.value)}/>
+      <input className="field" type="number" min="0" placeholder="Stock" aria-label={`Fragrance ${index + 1} stock`} value={row.stock} onChange={(event) => setRow(index, 'stock', event.target.value)}/>
+      <button type="button" className="icon-button" aria-label={`Remove row ${index + 1}`} onClick={() => setRows((current) => current.length > 1 ? current.filter((_, i) => i !== index) : current)}><Trash2 size={15}/></button>
+    </div>)}</div>
+    {error && <div className="notice error wide">{error}</div>}
+    <div className="wide admin-actions">
+      <button type="button" className="button button-outline button-small" onClick={() => setRows((current) => current.length >= 20 ? current : [...current, blankBulk()])} disabled={rows.length >= 20}><Plus size={13}/> Add a row</button>
+      <button className="button button-small" disabled={busy} data-testid="button-save-bulk">{busy ? 'Adding…' : 'Add these fragrances'}</button>
+      <button type="button" className="button button-outline button-small" onClick={onClose}>Cancel</button>
+    </div>
+  </form>;
+}
+
+function studioCode(brand: string, name: string, size: string) {
+  const piece = (value: string, length: number) => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/gi, '').slice(0, length).toUpperCase();
+  const ml = size.replace(/\D/g, '') || '100';
+  return `${piece(brand, 3)}-${piece(name, 8)}-${ml}`;
+}
+
+const emptyPrompt = { name: '', brand: '', price: '', size: '100ml', stock: '1', audience: 'Unisex', concentration: '', scentFamily: '', notes: '', imageUrl: '', description: '', status: 'draft' as 'draft' | 'published' };
+
+function StudioPrompt() {
+  const qc = useQueryClient();
+  const [form, setForm] = useState(emptyPrompt);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (key: keyof typeof emptyPrompt, value: string) => setForm((current) => ({ ...current, [key]: value }));
+  const run = async (event: FormEvent) => {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    const name = form.name.trim();
+    const brand = form.brand.trim();
+    const price = form.price.replace(/[^0-9.]/g, '');
+    if (!name || !brand) { setError('Add the name and the brand.'); return; }
+    if (!price) { setError('Add the price, like 75.'); return; }
+    const notes = form.notes.split(',').map((note) => note.trim()).filter(Boolean);
+    const size = form.size.trim() || '100ml';
+    const who = form.audience || 'Unisex';
+    const description = form.description.trim() || [
+      `${name} by ${brand} is a ${who.toLowerCase()} fragrance${form.concentration.trim() ? `, ${form.concentration.trim()}` : ''}.`,
+      form.scentFamily.trim() ? `It belongs to the ${form.scentFamily.trim()} family.` : '',
+      notes.length ? `The notes are ${notes.join(', ')}.` : '',
+      `It is offered in a ${size} bottle.`,
+    ].filter(Boolean).join(' ');
+    setBusy(true);
+    const response = await fetch('/api/admin/products/bulk', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: form.status, items: [{ row: 1, name, brand, audience: who, size, sku: studioCode(brand, name, size), price, stock: form.stock.trim() || '1', description, concentration: form.concentration.trim(), scentFamily: form.scentFamily.trim(), notes, imageUrl: form.imageUrl.trim(), imageUrls: [] }] }),
+    });
+    const body: unknown = await response.json().catch(() => null);
+    setBusy(false);
+    const result = body && typeof body === 'object' ? body as { created?: number; names?: string[]; errors?: { row: number; error: string }[]; error?: string } : null;
+    if (!response.ok && !result?.created) {
+      setError(result?.errors?.map((item) => item.error).join(' ') || result?.error || 'Could not add that fragrance.');
+      return;
+    }
+    await qc.invalidateQueries({ queryKey: getGetAdminProductsQueryKey() });
+    await qc.invalidateQueries({ queryKey: getGetProductsQueryKey() });
+    await qc.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() });
+    setMessage(`${name} ${form.status === 'published' ? 'is on the shop' : 'was saved as a draft'}. The 2 ml sample is added when it is published and in stock.`);
+    setForm(emptyPrompt);
+  };
+  return <form className="admin-form" onSubmit={(event) => void run(event)}>
+    <div className="wide"><span className="eyebrow">Studio prompt</span><p className="product-size" style={{margin:'6px 0 0'}}>Fill the boxes. The description is written for you if you leave it blank.</p></div>
+    <label>Name<input className="field" value={form.name} onChange={(event) => set('name', event.target.value)} placeholder="Khamrah" data-testid="input-prompt-name"/></label>
+    <label>Brand<input className="field" value={form.brand} onChange={(event) => set('brand', event.target.value)} placeholder="Lattafa" data-testid="input-prompt-brand"/></label>
+    <label>Price<input className="field" value={form.price} onChange={(event) => set('price', event.target.value)} placeholder="75" inputMode="decimal" data-testid="input-prompt-price"/></label>
+    <label>Size<input className="field" value={form.size} onChange={(event) => set('size', event.target.value)} placeholder="100ml" data-testid="input-prompt-size"/></label>
+    <label>Stock<input className="field" value={form.stock} onChange={(event) => set('stock', event.target.value)} inputMode="numeric" data-testid="input-prompt-stock"/></label>
+    <label>For<select className="select" value={form.audience} onChange={(event) => set('audience', event.target.value)} data-testid="select-prompt-audience"><option>Unisex</option><option>Men</option><option>Women</option></select></label>
+    <label>Concentration<input className="field" value={form.concentration} onChange={(event) => set('concentration', event.target.value)} placeholder="Eau de Parfum" data-testid="input-prompt-concentration"/></label>
+    <label>Scent family<input className="field" value={form.scentFamily} onChange={(event) => set('scentFamily', event.target.value)} placeholder="Oriental" data-testid="input-prompt-family"/></label>
+    <label className="wide">Notes, separated by commas<input className="field" value={form.notes} onChange={(event) => set('notes', event.target.value)} placeholder="dates, vanilla, amber" data-testid="input-prompt-notes"/></label>
+    <label className="wide">Photo link<input className="field" value={form.imageUrl} onChange={(event) => set('imageUrl', event.target.value)} placeholder="https://…" data-testid="input-prompt-photo"/></label>
+    <label className="wide">Description, optional<textarea className="textarea" rows={3} value={form.description} onChange={(event) => set('description', event.target.value)} placeholder="Leave blank and one is written from the boxes above." data-testid="input-prompt-description"/></label>
+    <label>Save as<select className="select" value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value === 'published' ? 'published' : 'draft' }))} data-testid="select-prompt-status"><option value="draft">Draft, so you can check it</option><option value="published">Published on the shop</option></select></label>
+    <div className="wide admin-actions"><button className="button button-small" disabled={busy} data-testid="button-studio-prompt">{busy ? 'Adding…' : 'Add this fragrance'}</button></div>
+    {error && <div className="notice error wide">{error}</div>}
+    {message && <div className="notice wide">{message}</div>}
+  </form>;
+}
+
 function AdminProducts() {
   const {data:products,isLoading,isError,error,refetch}=useGetAdminProducts({query:{queryKey:getGetAdminProductsQueryKey()}});
   const [editing,setEditing]=useState<Product|null|false>(false);
+  const [bulk,setBulk]=useState(false);
   const [deletingId,setDeletingId]=useState<number|null>(null);
   const [deleteError,setDeleteError]=useState('');
   const [query,setQuery]=useState('');
@@ -1417,8 +1556,10 @@ function AdminProducts() {
       setDeletingId(null);
     }
   };
-  return <AdminLayout><div className="admin-top"><div><span className="eyebrow">Catalogue management</span><h1>Products</h1></div><button className="button button-small" onClick={()=>setEditing(null)} data-testid="button-new-product"><Plus size={14}/> Add fragrance</button></div>
+  return <AdminLayout><div className="admin-top"><div><span className="eyebrow">Catalogue management</span><h1>Products</h1></div><div className="admin-actions"><button className="button button-outline button-small" onClick={()=>{setEditing(false);setBulk(true);}} data-testid="button-bulk-products">Add several</button><button className="button button-small" onClick={()=>{setBulk(false);setEditing(null);}} data-testid="button-new-product"><Plus size={14}/> Add fragrance</button></div></div>
     {deleteError&&<div className="notice error">{deleteError}</div>}
+    {bulk&&<BulkAdd onClose={()=>setBulk(false)}/>}
+    <StudioPrompt/>
     {editing!==false&&<ProductEditor product={editing||undefined} onClose={()=>setEditing(false)}/>}
     {!isLoading&&!isError&&!!products?.length&&<div className="catalog-tools"><label style={{position:'relative',flex:1}}><Search size={15} style={{position:'absolute',left:13,top:14,color:'#77736b'}}/><input className="field" style={{paddingLeft:38}} value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="Search name, brand, code or notes" aria-label="Search studio fragrances" data-testid="input-search-admin-products"/></label><select className="select brand-filter" value={brand} onChange={(e)=>setBrand(e.target.value)} aria-label="Filter studio by brand" data-testid="select-admin-brand"><option value="">All brands</option>{brands.map((name)=><option key={name} value={name}>{name}</option>)}</select></div>}
     {isLoading?<div className="skeleton" style={{height:220}}/>:isError?<><AdminError error={error}/><button className="button button-small" onClick={()=>void refetch()}>Retry</button></>:shown.length?<div className="table-wrap"><table className="data-table"><thead><tr><th>Fragrance</th><th>Variants</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody>{shown.map(p=><tr key={p.id}><td><strong>{p.name}</strong><div className="product-size">{p.brand}</div></td><td>{p.variants.length}</td><td>{p.variants.filter(v=>!v.sku.startsWith('SAMPLE-')).reduce((sum,v)=>sum+v.stock,0)}</td><td><span className="status-pill">{p.status}</span></td><td><div className="admin-actions"><button className="button button-outline button-small" onClick={()=>setEditing(p)} data-testid={`button-edit-product-${p.id}`}>Edit</button><button className="button button-outline button-small" disabled={update.isPending} onClick={()=>update.mutate({id:p.id,data:{status:p.status==='published'?'draft':'published'}},{onSuccess:()=>{void qc.invalidateQueries({queryKey:getGetAdminProductsQueryKey()});void qc.invalidateQueries({queryKey:getGetProductsQueryKey()});}})} data-testid={`button-toggle-publish-${p.id}`}>{p.status==='published'?'Unpublish':'Publish'}</button><button className="button button-outline button-small" disabled={deletingId===p.id} onClick={()=>void remove(p)} data-testid={`button-delete-product-${p.id}`}>{deletingId===p.id?'Deleting…':'Delete'}</button></div></td></tr>)}</tbody></table></div>:products?.length?<div className="empty-state"><h2>Nothing matches</h2><p>Try another brand or clear the search.</p></div>:<EmptyCatalog admin/>}
