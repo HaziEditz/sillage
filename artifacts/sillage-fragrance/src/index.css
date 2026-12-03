@@ -276,7 +276,7 @@ button { cursor: pointer; }
 .prompt-card { border-top:1px solid #d8d3ca; padding-top:12px; }
 .prompt-card.unknown, .prompt-card.already { border-color:#a86256; color:#8c4438; }
 .prompt-card .product-name { font-size: 26px; margin: 0 0 6px; }
-.prompt-fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:8px; }
+.prompt-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:8px; }
 .auth-wrap { min-height:75vh; display:grid; place-items:center; padding:60px 20px; }
 .auth-card { width:min(460px,100%); border:1px solid #d8d3ca; padding:42px; background:#f6f3ec; }
 .auth-card h1 { font:400 38px var(--app-font-serif); margin:0 0 10px; }

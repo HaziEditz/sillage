@@ -256,7 +256,7 @@ const storeInfoPages: Record<StoreInfoPageKey, {
   },
   returns: {
     title: 'Returns & refunds',
-    intro: [['We want you to feel confident when ordering from us. If you change your mind, our voluntary returns policy allows eligible unopened products to be returned within 14 days of delivery.'], ['Your rights under New Zealand consumer law remain protected.']],
+    intro: [['If the wrong fragrance, size or quantity was ordered, that order cannot be returned.'], ['Your rights under New Zealand consumer law remain protected where a product is faulty, unsafe or not what we sent.']],
     sections: [
       {
         title: '14-day change-of-mind returns',
@@ -268,9 +268,17 @@ const storeInfoPages: Record<StoreInfoPageKey, {
             ['The product is in its original resaleable condition.'],
             ['You can provide proof of purchase.'],
             ['The return request is made within 14 calendar days of delivery.'],
+            ['The order is not a wrong order. The wrong fragrance, size or quantity cannot be returned.'],
           ] },
           { kind: 'p', parts: ['For fragrance products, the product must remain unopened, including any original manufacturer seals or cellophane wrapping.'] },
           { kind: 'p', parts: ['We reserve the right to assess whether a returned item meets these conditions.'] },
+        ],
+      },
+      {
+        title: 'Wrong orders',
+        blocks: [
+          { kind: 'p', parts: ['A return is not available if the order is wrong because the wrong fragrance, size or quantity was chosen at checkout.'] },
+          { kind: 'p', parts: ['Please check the name, size and code before you pay. Once the order is placed, a mistake in what was ordered cannot be returned or exchanged.'] },
         ],
       },
       {
@@ -295,7 +303,7 @@ const storeInfoPages: Record<StoreInfoPageKey, {
       {
         title: 'Faulty, damaged or incorrect products',
         blocks: [
-          { kind: 'p', parts: ['If an item arrives damaged, faulty, incorrect or does not meet the guarantees required by New Zealand law, please contact us.'] },
+          { kind: 'p', parts: ['If we send a different product from the one that was ordered, or an item arrives damaged or faulty, please contact us.'] },
           { kind: 'p', parts: ['Include:'] },
           { kind: 'ul', items: [
             ['Your order number.'],
@@ -319,7 +327,7 @@ const storeInfoPages: Record<StoreInfoPageKey, {
       {
         title: 'Products not eligible for change-of-mind returns',
         blocks: [
-          { kind: 'p', parts: ['Opened, used, unsealed or damaged products are not eligible for our voluntary change-of-mind returns policy.'] },
+          { kind: 'p', parts: ['Opened, used, unsealed or damaged products are not eligible for return. An order of the wrong fragrance, size or quantity is not eligible either.'] },
           { kind: 'p', parts: ['This does not exclude remedies that may be available under New Zealand consumer law if a product is faulty, unsafe, misdescribed or otherwise fails to meet applicable consumer guarantees.'] },
         ],
       },
@@ -481,7 +489,7 @@ const storeInfoPages: Record<StoreInfoPageKey, {
         blocks: [
           { kind: 'p', parts: ['We aim to ensure product descriptions, photographs, sizes, prices and other information are accurate and up to date.'] },
           { kind: 'p', parts: ['Product packaging, presentation and manufacturer designs may occasionally vary.'] },
-          { kind: 'p', parts: ['Customers should review the product description, size, concentration and other relevant details before purchasing.'] },
+          { kind: 'p', parts: ['Customers should review the product name, code, size, concentration and other relevant details before purchasing.'] },
           { kind: 'p', parts: ['If you have a question about a product, please contact us before placing your order.'] },
         ],
       },
@@ -541,9 +549,8 @@ const storeInfoPages: Record<StoreInfoPageKey, {
       {
         title: '8. Returns and refunds',
         blocks: [
-          { kind: 'p', parts: ['Our voluntary change-of-mind policy allows eligible unopened products to be returned within 14 calendar days of delivery.'] },
-          { kind: 'p', parts: ['Products must remain unused, unopened and in their original sealed packaging.'] },
-          { kind: 'p', parts: ['This voluntary policy operates alongside, and does not replace or restrict, your rights under the Consumer Guarantees Act 1993.'] },
+          { kind: 'p', parts: ['A wrong order cannot be returned. If the wrong fragrance, size or quantity was chosen, that order stays as placed.'] },
+          { kind: 'p', parts: ['This does not remove a remedy under the Consumer Guarantees Act 1993 where a product is faulty, unsafe or not the product we sent.'] },
           { kind: 'p', parts: ['For full details, please refer to our ', { label: 'Returns & refunds', href: '/returns' }, ' page.'] },
         ],
       },
@@ -670,7 +677,7 @@ function ProductCard({ product }: { product: Product }) {
   const cheapest = [...bottleVariants(product)].sort((a, b) => a.priceMinor - b.priceMinor)[0];
   return <Link href={`/product/${product.slug}`} className="product-card" data-testid={`card-product-${product.id}`}>
     <ProductImage product={product}/>
-    <div className="product-meta"><div><p className="product-brand">{product.brand}</p><h3 className="product-name">{product.name}</h3><p className="product-size">{product.scentFamily || product.audience}</p></div>
+    <div className="product-meta"><div><p className="product-brand">{product.brand}</p><h3 className="product-name">{product.name}</h3>{cheapest && <p className="product-size">{cheapest.sku}</p>}<p className="product-size">{product.scentFamily || product.audience}</p></div>
       {cheapest && <span className="product-price">{money(cheapest.priceMinor)}</span>}</div>
   </Link>;
 }
@@ -822,7 +829,7 @@ function ProductPageView({ cart }: { cart: CartApi }) {
   const variant = bottles.find((item)=>item.id === selected) || bottles[0];
   return <main className="wrap">
     <div style={{paddingTop:30}}><Link href="/shop" className="eyebrow"><ArrowLeft size={13}/> Back to fragrance</Link></div>
-    <div className="detail-grid"><ProductGallery key={product.slug} product={product}/><div className="detail-info"><span className="detail-brand">{product.brand}</span><h1>{product.name}</h1><p className="detail-description">{product.description}</p>
+    <div className="detail-grid"><ProductGallery key={product.slug} product={product}/><div className="detail-info"><span className="detail-brand">{product.brand}</span><h1>{product.name}</h1>{variant && <p className="product-size">{variant.sku}</p>}<p className="detail-description">{product.description}</p>
       <div className="detail-price">{variant ? money(variant.priceMinor) : 'Price unavailable'}</div>
       <span className="eyebrow">Choose a size</span><div className="variant-list">{bottles.map((item)=> <button key={item.id} onClick={()=>{setSelected(item.id);setAdded(false);}} className={`variant-option ${variant?.id===item.id?'selected':''}`} aria-pressed={variant?.id===item.id} data-testid={`button-variant-${item.id}`}>{item.size}</button>)}</div>
       <button className="button" disabled={!variant || variant.stock < 1} onClick={()=>{if(variant){cart.add(product,variant);setAdded(true);}}} data-testid="button-add-to-cart">{variant?.stock===0?'Currently unavailable':added?<><Check size={15}/> Added to bag</>:<>Add to bag <ArrowRight size={14}/></>}</button>
@@ -926,7 +933,7 @@ function CartPage({ cart }: {cart:CartApi}) {
     : 0;
   const shippingMinor = deliveryForSubtotal(paymentConfigQuery.data, cart.total);
   if (!cart.entries.length) return <main className="wrap"><div className="page-head"><span className="eyebrow">Your selection</span><h1>Your bag</h1></div><EmptyCart/></main>;
-  return <main className="wrap"><div className="page-head"><span className="eyebrow">Your selection</span><h1>Your bag</h1></div><div className="cart-layout"><div>{cart.entries.map((line)=><div className="cart-line" key={line.variantId}><ProductImage product={line.product}/><div><span className="product-brand">{line.product.brand}</span><h3>{line.product.name}</h3><span className="product-size">{line.variant.size}</span><div className="quantity-control"><button aria-label="Decrease quantity" onClick={()=>cart.quantity(line.variantId,line.quantity-1)} data-testid={`button-decrease-${line.variantId}`}><Minus size={12}/></button><span>{line.quantity}</span><button aria-label="Increase quantity" onClick={()=>cart.quantity(line.variantId,line.quantity+1)} data-testid={`button-increase-${line.variantId}`}><Plus size={12}/></button></div></div><div style={{textAlign:'right'}}><strong style={{fontSize:12}}>{money(line.variant.priceMinor*line.quantity)}</strong><button className="icon-button" aria-label={`Remove ${line.product.name}`} onClick={()=>cart.remove(line.variantId)} data-testid={`button-remove-${line.variantId}`}><Trash2 size={15}/></button></div></div>)}</div>
+  return <main className="wrap"><div className="page-head"><span className="eyebrow">Your selection</span><h1>Your bag</h1></div><div className="cart-layout"><div>{cart.entries.map((line)=><div className="cart-line" key={line.variantId}><ProductImage product={line.product}/><div><span className="product-brand">{line.product.brand}</span><h3>{line.product.name}</h3><span className="product-size">{line.variant.size}</span>{!line.variant.sku.startsWith('SAMPLE-') && <span className="product-size">{line.variant.sku}</span>}<div className="quantity-control"><button aria-label="Decrease quantity" onClick={()=>cart.quantity(line.variantId,line.quantity-1)} data-testid={`button-decrease-${line.variantId}`}><Minus size={12}/></button><span>{line.quantity}</span><button aria-label="Increase quantity" onClick={()=>cart.quantity(line.variantId,line.quantity+1)} data-testid={`button-increase-${line.variantId}`}><Plus size={12}/></button></div></div><div style={{textAlign:'right'}}><strong style={{fontSize:12}}>{money(line.variant.priceMinor*line.quantity)}</strong><button className="icon-button" aria-label={`Remove ${line.product.name}`} onClick={()=>cart.remove(line.variantId)} data-testid={`button-remove-${line.variantId}`}><Trash2 size={15}/></button></div></div>)}</div>
     <aside className="summary"><h2>Order summary</h2><div className="summary-row"><span>Subtotal</span><span>{money(cart.total)}</span></div>{discountMinor > 0 && <div className="summary-row"><span>Automatic discount ({paymentConfigQuery.data?.discountPercent}%)</span><span>−{money(discountMinor)}</span></div>}<div className="summary-row"><span>Delivery</span><span>{shippingMinor === undefined ? '—' : shippingMinor === 0 ? 'Free' : money(shippingMinor)}</span></div><div className="summary-row" style={{borderTop:'1px solid #d2cdc3',paddingTop:15,fontWeight:600}}><span>Total</span><span>{shippingMinor === undefined ? money(cart.total-discountMinor) : money(cart.total-discountMinor+shippingMinor)}</span></div>{paymentConfigQuery.data && <p className="product-size">Delivery is {money(paymentConfigQuery.data.shippingMinor)}. Orders over {money(paymentConfigQuery.data.freeShippingThresholdMinor)} ship free.</p>}<Link className="button" href="/checkout">Continue to checkout <ArrowRight size={14}/></Link><Link className="text-link eyebrow" style={{display:'block',textAlign:'center',marginTop:18}} href="/shop">Continue browsing</Link></aside></div></main>;
 }
 function EmptyCart(){return <div className="empty-state"><div className="empty-mark"><ShoppingBag size={20}/></div><h2>Your bag is at rest</h2><p>There’s nothing here just yet. Take a moment to explore the collection.</p><Link className="button" href="/shop">Explore fragrance</Link></div>;}
@@ -1399,7 +1406,7 @@ function BulkAdd({ onClose }: { onClose: () => void }) {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status, items: items.map((row) => ({ ...row, row: rows.indexOf(row) + 1 })) }),
+      body: JSON.stringify({ status, items: items.map((row) => ({ ...row, sku: row.sku.trim() || fragranceCode(row.brand, row.name, row.size), row: rows.indexOf(row) + 1 })) }),
     });
     const body: unknown = await response.json().catch(() => null);
     setBusy(false);
@@ -1479,6 +1486,12 @@ function shopFamily(value: string) {
   return value.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 }
 
+function fragranceCode(brand: string, name: string, size: string) {
+  const piece = (value: string, length: number) => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/gi, '').slice(0, length).toUpperCase();
+  const ml = size.replace(/\D/g, '') || '100';
+  return `${piece(brand, 3) || 'FRG'}-${piece(name, 8) || 'BOTTLE'}-${ml}`;
+}
+
 function shopTitle(row: PreparedFragrance) {
   const concentration = shopConcentration(row.concentration).title;
   return `${row.brand} ${row.name} ${concentration} ${row.size}`.replace(/\s+/g, ' ').trim();
@@ -1529,7 +1542,7 @@ function prepareList(value: string): PreparedFragrance[] {
   return value.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 20).map((query, index) => {
     const found = lookupFragrance(query);
     if (!found) return { key: `${index}-${query}`, known: false, already: '' as const, query, name: query, brand: '', audience: '', concentration: '', scentFamily: '', notes: [], size: '100ml', sku: '', price: '', stock: '', imageUrl: '' };
-    return { key: `${index}-${found.fact.brand}-${found.fact.name}`, known: true, already: '' as const, query, name: found.fact.name, brand: found.fact.brand, audience: found.fact.audience, concentration: found.fact.concentration, scentFamily: found.fact.scentFamily, notes: found.fact.notes, size: found.size, sku: '', price: '', stock: '', imageUrl: '' };
+    return { key: `${index}-${found.fact.brand}-${found.fact.name}`, known: true, already: '' as const, query, name: found.fact.name, brand: found.fact.brand, audience: found.fact.audience, concentration: found.fact.concentration, scentFamily: found.fact.scentFamily, notes: found.fact.notes, size: found.size, sku: fragranceCode(found.fact.brand, found.fact.name, found.size), price: '', stock: '', imageUrl: '' };
   });
 }
 
@@ -1542,7 +1555,7 @@ function StudioPrompt() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const setRow = (key: string, field: 'sku' | 'price' | 'stock' | 'imageUrl', value: string) => setRows((current) => current.map((row) => row.key === key ? { ...row, [field]: value } : row));
+  const setRow = (key: string, field: 'price' | 'stock' | 'imageUrl', value: string) => setRows((current) => current.map((row) => row.key === key ? { ...row, [field]: value } : row));
   const prepare = () => {
     setError('');
     setMessage('');
@@ -1557,13 +1570,25 @@ function StudioPrompt() {
       if (row.known) seen.add(label);
       return { ...row, already };
     });
-    if (!next.length) { setError('Paste at least one fragrance name.'); return; }
-    setRows(next);
-    const unknown = next.filter((row) => !row.known).map((row) => row.query);
-    const added = next.filter((row) => row.already === 'shop').map((row) => `${row.name} by ${row.brand}`);
-    const repeated = next.filter((row) => row.already === 'list').map((row) => `${row.name} by ${row.brand}`);
+    const used = new Set((products ?? []).flatMap((product) => product.variants.map((variant) => variant.sku.toLowerCase())));
+    const coded = next.map((row) => {
+      if (!row.known || row.already) return row;
+      let code = row.sku;
+      let extra = 2;
+      while (used.has(code.toLowerCase())) {
+        code = `${row.sku}-${extra}`;
+        extra += 1;
+      }
+      used.add(code.toLowerCase());
+      return { ...row, sku: code };
+    });
+    if (!coded.length) { setError('Paste at least one fragrance name.'); return; }
+    setRows(coded);
+    const unknown = coded.filter((row) => !row.known).map((row) => row.query);
+    const added = coded.filter((row) => row.already === 'shop').map((row) => `${row.name} by ${row.brand}`);
+    const repeated = coded.filter((row) => row.already === 'list').map((row) => `${row.name} by ${row.brand}`);
     const warnings = [
-      unknown.length ? (unknown.length === next.length ? `None of these are recognised: ${unknown.join(', ')}. Check the spelling, or add them with Add fragrance.` : `Not recognised: ${unknown.join(', ')}. ${unknown.length === 1 ? 'That one was' : 'Those were'} left out. The others can still be added.`) : '',
+      unknown.length ? (unknown.length === coded.length ? `None of these are recognised: ${unknown.join(', ')}. Check the spelling, or add them with Add fragrance.` : `Not recognised: ${unknown.join(', ')}. ${unknown.length === 1 ? 'That one was' : 'Those were'} left out. The others can still be added.`) : '',
       added.length ? `Already on the shop: ${added.join(', ')}. ${added.length === 1 ? 'It was' : 'They were'} left out so it is not added twice.` : '',
       repeated.length ? `Repeated in this list: ${repeated.join(', ')}.` : '',
     ].filter(Boolean);
@@ -1578,8 +1603,8 @@ function StudioPrompt() {
     setMessage('');
     const known = rows.filter((row) => row.known && !row.already);
     if (!known.length) { setError(rows.some((row) => row.already === 'shop') ? 'Those fragrances are already on the shop.' : 'None of those names were recognised. Check the spelling and prepare the list again.'); return; }
-    if (known.some((row) => !row.sku.trim() || !row.price.trim() || !row.stock.trim() || !row.imageUrl.trim())) {
-      setError('Each recognised fragrance needs a code, a price, a quantity, and a photo link.');
+    if (known.some((row) => !row.price.trim() || !row.stock.trim() || !row.imageUrl.trim())) {
+      setError('Each recognised fragrance needs a price, a quantity, and a photo link.');
       return;
     }
     setBusy(true);
@@ -1606,18 +1631,18 @@ function StudioPrompt() {
     if (!result?.errors?.length) { setList(''); setRows([]); }
   };
   return <form className="admin-form" onSubmit={(event) => void run(event)}>
-    <div className="wide"><span className="eyebrow">Studio list</span><p className="product-size" style={{margin:'6px 0 0'}}>Paste one fragrance per line. The brand, description, notes, scent family and concentration are filled in. You add the code, price, quantity and photo.</p></div>
+    <div className="wide"><span className="eyebrow">Studio list</span><p className="product-size" style={{margin:'6px 0 0'}}>Paste one fragrance per line. The brand, description, notes, scent family, concentration and code are filled in. You add the price, quantity and photo.</p></div>
     <label className="wide">Fragrances to add<textarea className="textarea" rows={6} value={list} onChange={(event) => setList(event.target.value)} placeholder={'Lattafa Khamrah\nRasasi Hawas Ice\nYves Saint Laurent Y'} data-testid="input-studio-prompt"/></label>
     <div className="wide admin-actions"><button type="button" className="button button-outline button-small" onClick={prepare} data-testid="button-prepare-list">Prepare the list</button></div>
     {rows.map((row) => <div className={`prompt-card wide${row.known ? '' : ' unknown'}${row.already ? ' already' : ''}`} key={row.key}>
       {row.already ? <p><strong>{row.already === 'shop' ? 'Already on the shop' : 'Repeated in this list'}: {shopTitle(row)}</strong></p> : row.known ? <>
         <p className="product-brand">{row.brand}</p>
         <h3 className="product-name">{shopTitle(row)}</h3>
+        <p className="product-size">{row.sku}</p>
         <p className="product-size">{shopFamily(row.scentFamily) || row.audience}</p>
         <p className="product-size">{row.notes.join(' · ')}</p>
         <p className="detail-description" style={{maxWidth:'none', marginTop:8}}>{describePrepared(row)}</p>
         <div className="prompt-fields">
-          <input className="field" value={row.sku} onChange={(event) => setRow(row.key, 'sku', event.target.value)} placeholder="Code" aria-label={`Code for ${row.name}`} data-testid={`input-list-code-${row.key}`}/>
           <input className="field" value={row.price} onChange={(event) => setRow(row.key, 'price', event.target.value)} placeholder="Price" inputMode="decimal" aria-label={`Price for ${row.name}`}/>
           <input className="field" value={row.stock} onChange={(event) => setRow(row.key, 'stock', event.target.value)} placeholder="Quantity" inputMode="numeric" aria-label={`Quantity for ${row.name}`}/>
           <input className="field" value={row.imageUrl} onChange={(event) => setRow(row.key, 'imageUrl', event.target.value)} placeholder="Photo link https://…" aria-label={`Photo for ${row.name}`}/>
