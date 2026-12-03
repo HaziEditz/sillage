@@ -117,8 +117,8 @@ const facts: FragranceFact[] = [
   { name: 'Stronger With You Intensely', brand: 'Emporio Armani', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Sweet Spicy', notes: ['Cardamom', 'Pink pepper', 'Cinnamon', 'Vanilla', 'Tonka bean', 'Chestnut'] },
   { name: 'Code', brand: 'Giorgio Armani', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Oriental Spicy', notes: ['Bergamot', 'Lemon', 'Star anise', 'Olive blossom', 'Tonka bean', 'Leather'], aliases: ['armani code'] },
   { name: 'My Way', brand: 'Giorgio Armani', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Orange blossom', 'Tuberose', 'Jasmine', 'Vanilla', 'Cedar'] },
-  { name: 'Uomo Born in Roma', brand: 'Valentino', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Vanilla', notes: ['Mineral notes', 'Violet leaf', 'Ginger', 'Sage', 'Vanilla', 'Woody notes'] },
-  { name: 'Uomo Born in Roma Intense', brand: 'Valentino', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Amber Vanilla', notes: ['Vanilla', 'Lavender', 'Sweet notes', 'Amber'] },
+  { name: 'Uomo Born in Roma', brand: 'Valentino', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Vanilla', notes: ['Mineral notes', 'Violet leaf', 'Ginger', 'Sage', 'Vanilla', 'Woody notes'], aliases: ['born in roma', 'valentino born in roma', 'uomo born in roma'] },
+  { name: 'Uomo Born in Roma Intense', brand: 'Valentino', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Amber Vanilla', notes: ['Vanilla', 'Lavender', 'Sweet notes', 'Amber'], aliases: ['born in roma intense', 'valentino born in roma intense'] },
   { name: 'Donna Born in Roma', brand: 'Valentino', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Woody', notes: ['Blackcurrant', 'Jasmine', 'Bourbon vanilla', 'Cashmeran'] },
   { name: 'The One', brand: 'Dolce & Gabbana', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Oriental Spicy', notes: ['Grapefruit', 'Basil', 'Ginger', 'Cardamom', 'Amber', 'Tobacco'] },
   { name: 'Light Blue', brand: 'Dolce & Gabbana', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Citrus Floral', notes: ['Sicilian lemon', 'Apple', 'Jasmine', 'Bamboo', 'Cedar', 'Musk'] },
@@ -226,28 +226,274 @@ const facts: FragranceFact[] = [
   { name: 'Eros Energy', brand: 'Versace', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Citrus Aromatic', notes: ['Lemon', 'Bergamot', 'Elemi', 'Amber', 'Musk'] },
   { name: 'Crystal Noir', brand: 'Versace', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Oriental Floral', notes: ['Ginger', 'Cardamom', 'Gardenia', 'Sandalwood', 'Musk', 'Amber'] },
   { name: 'Eau Fraiche', brand: 'Versace', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Citrus Aromatic', notes: ['Lemon', 'Carambola', 'Cedar', 'Tarragon', 'Saffron', 'Musk'], aliases: ['versace eau fraiche', 'man eau fraiche'] },
+  { name: 'Yara Tous', brand: 'Lattafa', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Mango', 'Passionfruit', 'Jasmine', 'Vanilla', 'Musk'] },
+  { name: 'Yara Candy', brand: 'Lattafa', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Sweet Fruity', notes: ['Strawberry', 'Raspberry', 'Vanilla', 'Musk'] },
+  { name: 'Badee Al Oud Amethyst', brand: 'Lattafa', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Rose Oud', notes: ['Rose', 'Oud', 'Vanilla', 'Amber', 'Saffron'] },
+  { name: 'Sublime', brand: 'Lattafa', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Vanilla', notes: ['Bergamot', 'Jasmine', 'Vanilla', 'Tonka bean', 'Musk'] },
+  { name: 'Ajwad', brand: 'Lattafa', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Fruity Floral', notes: ['Pink pepper', 'Fruity notes', 'Rose', 'Vanilla', 'Musk'] },
+  { name: 'Mohra', brand: 'Lattafa', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Sweet Floral', notes: ['Fruity notes', 'Rose', 'Vanilla', 'Musk', 'Amber'] },
+  { name: 'Ramz Gold', brand: 'Lattafa', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Vanilla', notes: ['Pear', 'Freesia', 'Jasmine', 'Vanilla', 'Musk'] },
+  { name: 'Ramz Silver', brand: 'Lattafa', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Aromatic Fresh', notes: ['Apple', 'Lavender', 'Tonka bean', 'Vanilla', 'Amber'] },
+  { name: 'Tharwah Gold', brand: 'Lattafa', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Amber Floral', notes: ['Saffron', 'Jasmine', 'Amberwood', 'Cedar', 'Musk'] },
+  { name: 'Ishq Al Shuyukh Gold', brand: 'Lattafa', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Sweet Floral', notes: ['Pear', 'Rose', 'Vanilla', 'Musk', 'Amber'] },
+  { name: 'Safeer Al Hub', brand: 'Lattafa', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Floral Gourmand', notes: ['Orange blossom', 'Marshmallow', 'Rose', 'Vanilla', 'Musk'] },
+  { name: 'Asad Zanzibar', brand: 'Lattafa', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Spicy Woody', notes: ['Lavender', 'Sea salt', 'Vanilla', 'Tonka bean', 'Amber'] },
+  { name: 'Liam Blue', brand: 'Lattafa', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Fresh Spicy', notes: ['Cardamom', 'Fig', 'Tea', 'Iris', 'Vanilla'] },
+  { name: 'Maahir Legacy', brand: 'Lattafa', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fresh Spicy', notes: ['Mint', 'Lavender', 'Vanilla', 'Tonka bean', 'Amber'] },
+  { name: 'Hayaati Gold', brand: 'Lattafa', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Sweet Spicy', notes: ['Apple', 'Lavender', 'Vanilla', 'Tonka bean', 'Amber'] },
+  { name: 'Art of Arabia III', brand: 'Lattafa', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Spicy', notes: ['Saffron', 'Lavender', 'Oud', 'Vanilla', 'Amber'] },
+  { name: 'Eclaire Banoffi', brand: 'Lattafa', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Gourmand', notes: ['Banana', 'Caramel', 'Vanilla', 'Cream', 'Tonka bean'] },
+  { name: 'Teriaq Intense', brand: 'Lattafa', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Honey Gourmand', notes: ['Honey', 'Cherry', 'Cinnamon', 'Vanilla', 'Amber'] },
+  { name: 'Affection', brand: 'Lattafa', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Sweet', notes: ['Pear', 'Rose', 'Marshmallow', 'Vanilla', 'Musk'] },
+  { name: 'Noble Blush', brand: 'Lattafa', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Pear', 'Rose', 'Peony', 'Musk', 'Cedar'] },
+  { name: 'Victoria', brand: 'Lattafa', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Bergamot', 'Jasmine', 'Rose', 'Vanilla', 'Musk'] },
+  { name: 'Ameerat Al Arab', brand: 'Lattafa', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Sweet', notes: ['Pear', 'Rose', 'Vanilla', 'Praline', 'Musk'], aliases: ['ameerat al arab', 'asdaaf ameerat'] },
+  { name: 'Opulent Oud', brand: 'Lattafa', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Oud', notes: ['Saffron', 'Rose', 'Oud', 'Amber', 'Musk'] },
+  { name: 'Raghba Wood Intense', brand: 'Lattafa', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Vanilla', notes: ['Oud', 'Vanilla', 'Wood', 'Sugar', 'Musk'] },
+  { name: 'Club de Nuit Woman', brand: 'Armaf', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Orange', 'Peach', 'Rose', 'Jasmine', 'Vanilla', 'Musk'] },
+  { name: 'Club de Nuit Blue Iconic', brand: 'Armaf', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fresh Aromatic', notes: ['Bergamot', 'Grapefruit', 'Lavender', 'Incense', 'Cedar', 'Musk'] },
+  { name: 'Odyssey Mega', brand: 'Armaf', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Sweet Spicy', notes: ['Apple', 'Cinnamon', 'Vanilla', 'Tonka bean', 'Amber'] },
+  { name: 'Odyssey Homme White', brand: 'Armaf', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fresh Sweet', notes: ['Lemon', 'Lavender', 'Vanilla', 'Tonka bean', 'Musk'] },
+  { name: 'Odyssey Aqua', brand: 'Armaf', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Aquatic Fresh', notes: ['Bergamot', 'Marine notes', 'Lavender', 'Amber', 'Musk'] },
+  { name: 'Tres Nuit', brand: 'Armaf', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fresh Aromatic', notes: ['Lemon', 'Lavender', 'Violet', 'Musk', 'Cedar'] },
+  { name: 'Hunter Intense', brand: 'Armaf', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Spicy Woody', notes: ['Bergamot', 'Cardamom', 'Lavender', 'Tonka bean', 'Amber'] },
+  { name: 'Ventana', brand: 'Armaf', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Marine Fruity', notes: ['Sea notes', 'Bergamot', 'Melon', 'Ambergris', 'Musk'] },
+  { name: '9pm Rebel', brand: 'Afnan', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Sweet Spicy', notes: ['Pineapple', 'Lavender', 'Vanilla', 'Tonka bean', 'Amber'] },
+  { name: '9am', brand: 'Afnan', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Citrus Fresh', notes: ['Bergamot', 'Lemon', 'Jasmine', 'Musk', 'Cedar'] },
+  { name: 'Supremacy Not Only Intense', brand: 'Afnan', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fruity Woody', notes: ['Pineapple', 'Bergamot', 'Birch', 'Moss', 'Musk', 'Ambergris'], aliases: ['not only intense', 'supremacy noi'] },
+  { name: 'Supremacy in Oud', brand: 'Afnan', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Oud', notes: ['Saffron', 'Oud', 'Rose', 'Amber', 'Musk'] },
+  { name: 'Turathi Brown', brand: 'Afnan', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Woody Spicy', notes: ['Grapefruit', 'Cardamom', 'Lavender', 'Tonka bean', 'Amber'] },
+  { name: 'Rare Reef', brand: 'Afnan', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Marine Fresh', notes: ['Bergamot', 'Sea notes', 'Lavender', 'Ambergris', 'Driftwood'] },
+  { name: 'Modest Pour Homme', brand: 'Afnan', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fresh Aromatic', notes: ['Bergamot', 'Lavender', 'Apple', 'Tonka bean', 'Amber'] },
+  { name: 'Hawas Fire', brand: 'Rasasi', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Spicy Sweet', notes: ['Cinnamon', 'Apple', 'Lavender', 'Vanilla', 'Amber'] },
+  { name: 'Hawas Black', brand: 'Rasasi', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fresh Spicy', notes: ['Mint', 'Apple', 'Cardamom', 'Amber', 'Musk'] },
+  { name: 'Hawas Tropical', brand: 'Rasasi', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Fruity Fresh', notes: ['Pineapple', 'Coconut', 'Jasmine', 'Vanilla', 'Musk'] },
+  { name: 'Qasamat Ebhar', brand: 'Rasasi', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Marine Fruity', notes: ['Sea salt', 'Bergamot', 'Melon', 'Driftwood', 'Ambergris'] },
+  { name: 'Shuhrah', brand: 'Rasasi', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Spicy Woody', notes: ['Saffron', 'Rose', 'Oud', 'Amber', 'Leather'] },
+  { name: 'Amber Oud Ruby', brand: 'Al Haramain', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Cherry Gourmand', notes: ['Cherry', 'Almond', 'Rose', 'Tonka bean', 'Vanilla'] },
+  { name: 'Amber Oud Tobacco Edition', brand: 'Al Haramain', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Tobacco Vanilla', notes: ['Tobacco', 'Spices', 'Vanilla', 'Tonka bean', 'Cacao'] },
+  { name: 'Amber Oud Aqua Dubai', brand: 'Al Haramain', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Fresh Mineral', notes: ['Bergamot', 'Tea', 'Jasmine', 'Amber', 'Musk'] },
+  { name: "L'Aventure Knight", brand: 'Al Haramain', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fresh Aromatic', notes: ['Bergamot', 'Lavender', 'Violet', 'Musk', 'Ambergris'] },
+  { name: "L'Aventure Femme", brand: 'Al Haramain', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Pear', 'Bergamot', 'Jasmine', 'Musk', 'Vanilla'] },
+  { name: 'Junoon', brand: 'Al Haramain', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Rose Oud', notes: ['Rose', 'Saffron', 'Oud', 'Amber', 'Musk'] },
+  { name: 'Dirham', brand: 'Ard Al Zaafaran', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Fresh Sweet', notes: ['Bergamot', 'Apple', 'Rose', 'Vanilla', 'Musk'] },
+  { name: 'Dirham Gold', brand: 'Ard Al Zaafaran', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Amber Floral', notes: ['Saffron', 'Jasmine', 'Amberwood', 'Musk', 'Vanilla'] },
+  { name: 'Oud 24 Hours', brand: 'Ard Al Zaafaran', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Oud', notes: ['Oud', 'Rose', 'Saffron', 'Amber', 'Musk'] },
+  { name: 'Khair Fusion', brand: 'Paris Corner', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Fruity Sweet', notes: ['Mango', 'Passionfruit', 'Jasmine', 'Vanilla', 'Musk'] },
+  { name: 'Khair Confection', brand: 'Paris Corner', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Gourmand', notes: ['Pistachio', 'Marshmallow', 'Vanilla', 'Cotton candy'] },
+  { name: 'Rifaaqat', brand: 'Paris Corner', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Vanilla', notes: ['Cardamom', 'Lavender', 'Vanilla', 'Sandalwood', 'Amber'] },
+  { name: 'Emir Fire Your Desire', brand: 'Paris Corner', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Cherry Vanilla', notes: ['Cherry', 'Almond', 'Rose', 'Vanilla', 'Tonka bean'] },
+  { name: 'Aether', brand: 'French Avenue', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Fresh Mineral', notes: ['Bergamot', 'Ginger', 'Tea', 'Ambroxan', 'Musk'] },
+  { name: 'Jean Lowe Vibe', brand: 'Maison Alhambra', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Citrus Fresh', notes: ['Orange', 'Ginger', 'Jasmine', 'Musk', 'Amber'] },
+  { name: 'Galatea', brand: 'Maison Alhambra', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fresh Aromatic', notes: ['Bergamot', 'Lavender', 'Apple', 'Vanilla', 'Amber'] },
+  { name: 'Infini Rose', brand: 'Maison Alhambra', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Rose Oud', notes: ['Rose', 'Saffron', 'Oud', 'Vanilla', 'Musk'] },
+  { name: 'Rose Petals', brand: 'Maison Alhambra', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Rose', 'Peony', 'Musk', 'Cedar'] },
+  { name: 'Exclusif Tabac', brand: 'Maison Alhambra', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Tobacco Vanilla', notes: ['Tobacco', 'Honey', 'Vanilla', 'Tonka bean', 'Cacao'] },
+  { name: 'Glacier', brand: 'Maison Alhambra', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Fresh Aromatic', notes: ['Mint', 'Lavender', 'Geranium', 'Cedar', 'Musk'] },
+  { name: 'Bright Peach', brand: 'Maison Alhambra', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Fruity', notes: ['Peach', 'Bergamot', 'Jasmine', 'Vanilla', 'Musk'] },
+  { name: 'No 5', brand: 'Chanel', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Aldehyde', notes: ['Aldehydes', 'Ylang ylang', 'Rose', 'Jasmine', 'Sandalwood', 'Vanilla'], aliases: ['chanel no 5', 'chanel number 5', 'n5'] },
+  { name: 'Chance', brand: 'Chanel', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Floral Chypre', notes: ['Pink pepper', 'Lemon', 'Jasmine', 'Hyacinth', 'Patchouli', 'Vanilla', 'Musk'] },
+  { name: 'Chance Eau Fraiche', brand: 'Chanel', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Citrus Floral', notes: ['Lemon', 'Cedar', 'Teak', 'Jasmine', 'Pink pepper'] },
+  { name: 'Coco', brand: 'Chanel', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Oriental Spicy', notes: ['Coriander', 'Jasmine', 'Rose', 'Orange blossom', 'Tonka bean', 'Sandalwood'] },
+  { name: 'Gabrielle', brand: 'Chanel', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Citrus', 'Orange blossom', 'Jasmine', 'Ylang ylang', 'Sandalwood', 'Musk'] },
+  { name: 'Allure Homme', brand: 'Chanel', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Oriental', notes: ['Lemon', 'Bergamot', 'Pepper', 'Cedar', 'Tonka bean', 'Vanilla'] },
+  { name: 'Egoiste Platinum', brand: 'Chanel', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic Fougere', notes: ['Lavender', 'Rosemary', 'Petitgrain', 'Geranium', 'Cedar', 'Oakmoss', 'Vetiver'] },
+  { name: 'Sauvage Eau Forte', brand: 'Dior', audience: 'Men', concentration: 'Parfum', scentFamily: 'Spicy Aromatic', notes: ['Lavender', 'Spices', 'Sandalwood', 'Amber'] },
+  { name: 'Dior Homme', brand: 'Dior', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Floral', notes: ['Bergamot', 'Elemi', 'Iris', 'Cedar', 'Vetiver'] },
+  { name: 'Dior Homme Sport', brand: 'Dior', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Citrus Fresh', notes: ['Lemon', 'Grapefruit', 'Elemi', 'Ginger', 'Cedar', 'Vetiver'] },
+  { name: 'Hypnotic Poison', brand: 'Dior', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Oriental Vanilla', notes: ['Apricot', 'Coconut', 'Jasmine', 'Tuberose', 'Vanilla', 'Almond', 'Musk'] },
+  { name: 'Miss Dior Blooming Bouquet', brand: 'Dior', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Floral', notes: ['Calabrian bergamot', 'Peony', 'Damask rose', 'Musk'] },
+  { name: 'Aventus Cologne', brand: 'Creed', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Citrus Fresh', notes: ['Bergamot', 'Ginger', 'Pink pepper', 'Mandarin', 'Vetiver', 'Sandalwood'] },
+  { name: 'Virgin Island Water', brand: 'Creed', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Coconut Citrus', notes: ['Lime', 'Bergamot', 'Coconut', 'Jasmine', 'Rum', 'Sugar cane', 'Musk'] },
+  { name: 'Royal Oud', brand: 'Creed', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Spicy', notes: ['Bergamot', 'Lemon', 'Pink pepper', 'Galbanum', 'Cedar', 'Oud', 'Musk'] },
+  { name: 'Grey Vetiver', brand: 'Tom Ford', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Woody Citrus', notes: ['Grapefruit', 'Orange blossom', 'Sage', 'Nutmeg', 'Vetiver', 'Amber', 'Moss'] },
+  { name: 'Neroli Portofino', brand: 'Tom Ford', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Citrus Floral', notes: ['Bergamot', 'Mandarin', 'Lemon', 'Lavender', 'Neroli', 'Jasmine', 'Amber'] },
+  { name: 'Soleil Blanc', brand: 'Tom Ford', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Coconut Floral', notes: ['Bergamot', 'Cardamom', 'Pistachio', 'Tuberose', 'Ylang ylang', 'Coconut', 'Benzoin'] },
+  { name: 'Tuscan Leather', brand: 'Tom Ford', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Leather', notes: ['Raspberry', 'Saffron', 'Thyme', 'Jasmine', 'Leather', 'Suede'] },
+  { name: 'Beau de Jour', brand: 'Tom Ford', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Aromatic Fougere', notes: ['Lavender', 'Rosemary', 'Mint', 'Geranium', 'Patchouli', 'Oakmoss', 'Vetiver'] },
+  { name: 'Delina', brand: 'Parfums de Marly', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Rhubarb', 'Lychee', 'Bergamot', 'Turkish rose', 'Peony', 'Vanilla', 'Musk'] },
+  { name: 'Oriana', brand: 'Parfums de Marly', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Gourmand', notes: ['Mandarin', 'Bergamot', 'Orange blossom', 'Marshmallow', 'Raspberry', 'Musk'] },
+  { name: 'Valaya', brand: 'Parfums de Marly', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Fresh Floral', notes: ['Bergamot', 'Neroli', 'White flowers', 'Vetiver', 'Musk'] },
+  { name: 'Carlisle', brand: 'Parfums de Marly', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Spicy Woody', notes: ['Apple', 'Nutmeg', 'Rose', 'Oud', 'Vanilla', 'Patchouli'] },
+  { name: 'Greenley', brand: 'Parfums de Marly', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Green Fresh', notes: ['Green apple', 'Bergamot', 'Violet', 'Cedar', 'Musk', 'Amber'] },
+  { name: 'Sedley', brand: 'Parfums de Marly', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Citrus Fresh', notes: ['Mint', 'Bergamot', 'Lavender', 'Geranium', 'Cedar', 'Ambergris'] },
+  { name: 'Rehab', brand: 'Initio', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Spicy', notes: ['Lavender', 'Bergamot', 'Saffron', 'Sandalwood', 'Vanilla', 'Musk'] },
+  { name: 'Musk Therapy', brand: 'Initio', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Musky Floral', notes: ['Bergamot', 'Mandarin', 'Magnolia', 'Sandalwood', 'White musk'] },
+  { name: 'Atomic Rose', brand: 'Initio', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Rose', notes: ['Bergamot', 'Rose', 'Vanilla', 'Amber', 'Musk'] },
+  { name: 'Blessed Baraka', brand: 'Initio', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Musk', notes: ['Lavender', 'Bergamot', 'Tonka bean', 'Sandalwood', 'Musk'] },
+  { name: 'Paragon', brand: 'Initio', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Spicy', notes: ['Bergamot', 'Plum', 'Lavender', 'Sandalwood', 'Amber', 'Musk'] },
+  { name: 'Alexandria II', brand: 'Xerjoff', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Oud', notes: ['Apple', 'Lavender', 'Rose', 'Oud', 'Sandalwood', 'Amber', 'Vanilla'] },
+  { name: 'Torino 21', brand: 'Xerjoff', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Citrus Aromatic', notes: ['Lemon', 'Mint', 'Basil', 'Blackcurrant', 'Rosemary', 'Verbena'] },
+  { name: '40 Knots', brand: 'Xerjoff', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Spicy', notes: ['Cardamom', 'Bergamot', 'Cinnamon', 'Cedar', 'Amber', 'Vanilla'] },
+  { name: 'Wulong Cha', brand: 'Nishane', audience: 'Unisex', concentration: 'Extrait de Parfum', scentFamily: 'Citrus Tea', notes: ['Bergamot', 'Orange', 'Litsea', 'Tea', 'Musk', 'Fig'] },
+  { name: 'Hundred Silent Ways', brand: 'Nishane', audience: 'Unisex', concentration: 'Extrait de Parfum', scentFamily: 'Floral Vanilla', notes: ['Tuberose', 'Gardenia', 'Peach', 'Vanilla', 'Sandalwood', 'Musk'] },
+  { name: 'Elysium', brand: 'Roja', audience: 'Men', concentration: 'Parfum', scentFamily: 'Citrus Aromatic', notes: ['Grapefruit', 'Lemon', 'Bergamot', 'Lavender', 'Apple', 'Cedar', 'Vanilla', 'Ambergris'] },
+  { name: 'Pacific Chill', brand: 'Louis Vuitton', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Citrus Fresh', notes: ['Citron', 'Mint', 'Orange', 'Basil', 'Amber'] },
+  { name: 'Meteore', brand: 'Louis Vuitton', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Citrus Aromatic', notes: ['Orange', 'Bergamot', 'Pink pepper', 'Nutmeg', 'Vetiver', 'Cedar'] },
+  { name: "L'Immensite", brand: 'Louis Vuitton', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Spicy Citrus', notes: ['Grapefruit', 'Ginger', 'Sage', 'Amber', 'Ambroxan'] },
+  { name: 'Orage', brand: 'Louis Vuitton', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Woody Aromatic', notes: ['Bergamot', 'Pink pepper', 'Iris', 'Patchouli', 'Vetiver'] },
+  { name: 'Symphony', brand: 'Louis Vuitton', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Fruity Fresh', notes: ['Passionfruit', 'Bergamot', 'Ginger', 'Jasmine', 'Musk'] },
+  { name: 'Stronger With You Absolutely', brand: 'Emporio Armani', audience: 'Men', concentration: 'Parfum', scentFamily: 'Sweet Spicy', notes: ['Chestnut', 'Rum', 'Lavender', 'Vanilla', 'Tonka bean'] },
+  { name: 'Si', brand: 'Giorgio Armani', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Chypre Fruity', notes: ['Blackcurrant', 'Pear', 'Rose', 'Freesia', 'Vanilla', 'Patchouli', 'Woody notes'] },
+  { name: 'Acqua di Gioia', brand: 'Giorgio Armani', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Aquatic', notes: ['Lemon', 'Mint', 'Jasmine', 'Peony', 'Cedar', 'Labdanum'] },
+  { name: 'Because It\'s You', brand: 'Emporio Armani', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Gourmand', notes: ['Raspberry', 'Neroli', 'Rose', 'Vanilla', 'Musk'] },
+  { name: 'Light Blue Intense', brand: 'Dolce & Gabbana', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Citrus Woody', notes: ['Grapefruit', 'Juniper', 'Aquatic notes', 'Amber', 'Musk'] },
+  { name: 'The One Intense', brand: 'Dolce & Gabbana', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Oriental Spicy', notes: ['Cardamom', 'Grapefruit', 'Amber', 'Tobacco', 'Cedar'] },
+  { name: 'Q', brand: 'Dolce & Gabbana', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Citrus', notes: ['Lemon', 'Apple', 'Frangipani', 'Rose', 'Vanilla', 'Sandalwood'] },
+  { name: 'Luna Rossa', brand: 'Prada', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic Fougere', notes: ['Lavender', 'Bitter orange', 'Mint', 'Ambroxan', 'Amber'] },
+  { name: "L'Homme", brand: 'Prada', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Floral Powdery', notes: ['Neroli', 'Iris', 'Geranium', 'Amber', 'Sandalwood'] },
+  { name: 'Paradoxe Intense', brand: 'Prada', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Amber', notes: ['Bergamot', 'Pear', 'Jasmine', 'Moss', 'Amber', 'Vanilla'] },
+  { name: 'Very Good Girl', brand: 'Carolina Herrera', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Redcurrant', 'Lychee', 'Rose', 'Vetiver', 'Vanilla'] },
+  { name: 'Good Girl Blush', brand: 'Carolina Herrera', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Bergamot', 'Peony', 'Ylang ylang', 'Vanilla', 'Musk'] },
+  { name: '212 VIP', brand: 'Carolina Herrera', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Oriental Spicy', notes: ['Lime', 'Pepper', 'Vodka', 'Amber', 'Vanilla', 'Woody notes'] },
+  { name: '212 VIP Black', brand: 'Carolina Herrera', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Spicy Woody', notes: ['Absinthe', 'Anise', 'Lavender', 'Leather', 'Vanilla'] },
+  { name: 'CH Men', brand: 'Carolina Herrera', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Spicy', notes: ['Bergamot', 'Grapefruit', 'Saffron', 'Nutmeg', 'Leather', 'Sandalwood', 'Vanilla'] },
+  { name: 'The Most Wanted Parfum', brand: 'Azzaro', audience: 'Men', concentration: 'Parfum', scentFamily: 'Spicy Woody', notes: ['Cardamom', 'Ginger', 'Lavender', 'Vanilla', 'Woody notes'] },
+  { name: 'Spicebomb Night Vision', brand: 'Viktor & Rolf', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Spicy Fresh', notes: ['Lemon', 'Apple', 'Lavender', 'Cinnamon', 'Tonka bean'] },
+  { name: 'Flowerbomb Nectar', brand: 'Viktor & Rolf', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Gourmand', notes: ['Pear', 'Bergamot', 'Orange blossom', 'Jasmine', 'Vanilla', 'Caramel'] },
+  { name: 'Twilly', brand: 'Hermes', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Spicy', notes: ['Ginger', 'Tuberose', 'Sandalwood'] },
+  { name: 'Un Jardin Sur Le Nil', brand: 'Hermes', audience: 'Unisex', concentration: 'Eau de Toilette', scentFamily: 'Green Floral', notes: ['Green mango', 'Lotus', 'Incense', 'Sycamore'] },
+  { name: 'Shalimar', brand: 'Guerlain', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Oriental Vanilla', notes: ['Bergamot', 'Lemon', 'Iris', 'Jasmine', 'Rose', 'Vanilla', 'Tonka bean', 'Incense'] },
+  { name: "L'Homme Ideal Eau de Parfum", brand: 'Guerlain', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Almond Vanilla', notes: ['Almond', 'Lavender', 'Vanilla', 'Cedar', 'Leather'] },
+  { name: 'Goddess', brand: 'Burberry', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Vanilla Gourmand', notes: ['Lavender', 'Vanilla', 'Cacao', 'Ginger'] },
+  { name: 'Hero', brand: 'Burberry', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Woody Aromatic', notes: ['Bergamot', 'Juniper', 'Cedar', 'Cedarwood'] },
+  { name: 'Brit', brand: 'Burberry', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Spicy Woody', notes: ['Ginger', 'Bergamot', 'Cedar', 'Tonka bean', 'Musk'] },
+  { name: 'Euphoria', brand: 'Calvin Klein', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Oriental Floral', notes: ['Pomegranate', 'Persimmon', 'Orchid', 'Lotus', 'Mahogany', 'Amber', 'Violet'] },
+  { name: 'Obsession', brand: 'Calvin Klein', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Oriental Spicy', notes: ['Lavender', 'Bergamot', 'Cinnamon', 'Nutmeg', 'Vanilla', 'Amber', 'Musk'] },
+  { name: 'Defy', brand: 'Calvin Klein', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic Fresh', notes: ['Bergamot', 'Lavender', 'Sage', 'Amber', 'Vetiver'] },
+  { name: 'Explorer Platinum', brand: 'Montblanc', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Aromatic Fresh', notes: ['Bergamot', 'Violet leaf', 'Sage', 'Clary sage', 'Leather', 'Vetiver'] },
+  { name: 'Legend Spirit', brand: 'Montblanc', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Fresh Aromatic', notes: ['Grapefruit', 'Pink pepper', 'Lavender', 'Cardamom', 'White musk', 'Cashmere wood'] },
+  { name: "L'Eau d'Issey Pour Homme", brand: 'Issey Miyake', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Aquatic', notes: ['Yuzu', 'Cypress', 'Nutmeg', 'Lotus', 'Cedar', 'Vetiver', 'Musk'] },
+  { name: 'La Nuit Tresor', brand: 'Lancome', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Gourmand Floral', notes: ['Pear', 'Bergamot', 'Rose', 'Vanilla', 'Praline'] },
+  { name: 'Hypnose', brand: 'Lancome', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Oriental Vanilla', notes: ['Passionflower', 'Jasmine', 'Vanilla', 'Vetiver'] },
+  { name: 'Guilty', brand: 'Gucci', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Floral', notes: ['Mandarin', 'Pink pepper', 'Lilac', 'Geranium', 'Patchouli', 'Amber'] },
+  { name: 'Memoire d\'une Odeur', brand: 'Gucci', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Mineral Floral', notes: ['Chamomile', 'Almond', 'Jasmine', 'Sandalwood', 'Cedar', 'Vanilla', 'Musk'] },
+  { name: 'Intense Oud', brand: 'Gucci', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Oud', notes: ['Pear', 'Pink pepper', 'Rose', 'Oud', 'Incense', 'Leather', 'Amber'] },
+  { name: 'Wood Essence', brand: 'Bvlgari', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Woody Spicy', notes: ['Citrus', 'Orris', 'Benzoin', 'Cedar', 'Vetiver'] },
+  { name: 'Aqva', brand: 'Bvlgari', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aquatic', notes: ['Mandarin', 'Orange', 'Seaweed', 'Cedar', 'Amber'] },
+  { name: 'Only The Brave Extreme', brand: 'Diesel', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Spicy', notes: ['Bergamot', 'Anise', 'Olive wood', 'Tonka bean', 'Vanilla'] },
+  { name: 'Bottled Night', brand: 'Hugo Boss', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Spicy', notes: ['Birch', 'Lavender', 'Cardamom', 'Musk', 'Amber'] },
+  { name: 'Hugo', brand: 'Hugo Boss', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic Green', notes: ['Green apple', 'Lavender', 'Basil', 'Cedar', 'Fir'] },
+  { name: 'Intimately', brand: 'David Beckham', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Spicy', notes: ['Cardamom', 'Bergamot', 'Star anise', 'Cedar', 'Tonka bean'] },
+  { name: 'Bold Instinct', brand: 'David Beckham', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic Fresh', notes: ['Grapefruit', 'Cardamom', 'Lavender', 'Cedar', 'Vetiver'] },
+  { name: 'Aoud Lemon Mint', brand: 'Mancera', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Citrus Woody', notes: ['Lemon', 'Mint', 'Spices', 'Leather', 'Oud', 'Vanilla'] },
+  { name: 'Roses Vanille', brand: 'Mancera', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Rose Vanilla', notes: ['Lemon', 'Rose', 'Vanilla', 'White musk', 'Cedar'] },
+  { name: 'Tonka Cola', brand: 'Mancera', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Gourmand Spicy', notes: ['Cherry', 'Cinnamon', 'Cola', 'Tonka bean', 'Vanilla', 'Cedar'] },
+  { name: 'Hindu Kush', brand: 'Mancera', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Green Woody', notes: ['Cannabis', 'Bergamot', 'Orange', 'Labdanum', 'Patchouli', 'Sandalwood'] },
+  { name: 'Intoxicated', brand: 'Kilian', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Coffee Spicy', notes: ['Cardamom', 'Coffee', 'Cinnamon', 'Cedar', 'Vanilla'] },
+  { name: 'Black Phantom', brand: 'Kilian', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Gourmand', notes: ['Rum', 'Coffee', 'Chocolate', 'Caramel', 'Vanilla', 'Sugar cane'] },
+  { name: 'Good Girl Gone Bad', brand: 'Kilian', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Osmanthus', 'Jasmine', 'Rose', 'Tuberose', 'Amber', 'Cedar'] },
+  { name: 'Lazy Sunday Morning', brand: 'Maison Margiela', audience: 'Unisex', concentration: 'Eau de Toilette', scentFamily: 'Floral Musky', notes: ['Aldehydes', 'Pear', 'Rose', 'Iris', 'White musk'] },
+  { name: 'Beach Walk', brand: 'Maison Margiela', audience: 'Unisex', concentration: 'Eau de Toilette', scentFamily: 'Coconut Solar', notes: ['Bergamot', 'Pink pepper', 'Coconut milk', 'Heliotrope', 'Ylang ylang', 'Musk'] },
+  { name: 'Coffee Break', brand: 'Maison Margiela', audience: 'Unisex', concentration: 'Eau de Toilette', scentFamily: 'Coffee Gourmand', notes: ['Lavender', 'Coffee', 'Milk', 'Vanilla', 'Sandalwood'] },
+  { name: 'Whispers in the Library', brand: 'Maison Margiela', audience: 'Unisex', concentration: 'Eau de Toilette', scentFamily: 'Woody Vanilla', notes: ['Pepper', 'Orange blossom', 'Vanilla', 'Cedar', 'Tonka bean'] },
+  { name: 'Autumn Vibes', brand: 'Maison Margiela', audience: 'Unisex', concentration: 'Eau de Toilette', scentFamily: 'Woody Spicy', notes: ['Cardamom', 'Pink pepper', 'Walnut', 'Cedar', 'Moss'] },
+  { name: 'Utopia Vanilla Coco', brand: 'Kayali', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Coconut Vanilla', notes: ['Coconut', 'Jasmine', 'Vanilla', 'Sandalwood', 'Musk'] },
+  { name: 'Invite Only Amber', brand: 'Kayali', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Amber Sweet', notes: ['Saffron', 'Amber', 'Vanilla', 'Tonka bean', 'Musk'] },
+  { name: 'Deja Vu White Flower', brand: 'Kayali', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Gardenia', 'Tuberose', 'Jasmine', 'Musk', 'Sandalwood'] },
+  { name: 'Brazilian Crush 40', brand: 'Sol de Janeiro', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Amber Vanilla', notes: ['Black amber plum', 'Vanilla', 'Woods'], aliases: ['sol de janeiro 40', 'cheirosa 40'] },
+  { name: 'Brazilian Crush 71', brand: 'Sol de Janeiro', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Caramel Vanilla', notes: ['Caramel', 'Macadamia', 'Vanilla', 'Sandalwood'], aliases: ['sol de janeiro 71', 'cheirosa 71'] },
+  { name: 'Brazilian Crush 76', brand: 'Sol de Janeiro', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Floral Vanilla', notes: ['Pistachio', 'Heliotrope', 'Vanilla', 'Sandalwood'], aliases: ['sol de janeiro 76', 'cheirosa 76'] },
+  { name: 'Mod Vanilla', brand: 'Ariana Grande', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Vanilla Musk', notes: ['Pear', 'Plum', 'Vanilla', 'Musk', 'Praline'] },
+  { name: 'Thank U Next', brand: 'Ariana Grande', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Fruity Sweet', notes: ['Raspberry', 'Coconut', 'Macaron', 'Musk'] },
+  { name: 'Sweet Like Candy', brand: 'Ariana Grande', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Gourmand', notes: ['Blackberry', 'Bergamot', 'Marshmallow', 'Vanilla', 'Musk'] },
+  { name: 'Eilish No 2', brand: 'Billie Eilish', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Spicy', notes: ['Bergamot', 'Papyrus', 'Black pepper', 'Paloma', 'Vetiver', 'Cedar'] },
+  { name: 'Fantasy', brand: 'Britney Spears', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Fruity Gourmand', notes: ['Kiwi', 'Quince', 'Lychee', 'Jasmine', 'Cupcake', 'Musk', 'Orris'] },
+  { name: 'Curious', brand: 'Britney Spears', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Magnolia', 'Pear', 'Lotus', 'Vanilla', 'Musk'] },
+  { name: 'Cool Water', brand: 'Davidoff', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic Aquatic', notes: ['Mint', 'Lavender', 'Coriander', 'Rosemary', 'Sandalwood', 'Musk', 'Amber'] },
+  { name: 'Voyage', brand: 'Nautica', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aquatic Fresh', notes: ['Apple', 'Green leaves', 'Lotus', 'Cedar', 'Musk', 'Amber'] },
+  { name: 'Blanc', brand: 'Lacoste', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Citrus Woody', notes: ['Grapefruit', 'Rosemary', 'Cardamom', 'Cedar', 'Suede'] },
+  { name: 'L.12.12 Blanc', brand: 'Lacoste', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Citrus Aromatic', notes: ['Grapefruit', 'Rosemary', 'Ylang ylang', 'Cedar', 'Suede', 'Vetiver'] },
+  { name: 'Polo', brand: 'Ralph Lauren', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Chypre', notes: ['Pine', 'Artemisia', 'Juniper', 'Leather', 'Tobacco', 'Oakmoss', 'Patchouli'] },
+  { name: 'Polo Black', brand: 'Ralph Lauren', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Mango Woody', notes: ['Mango', 'Sage', 'Sandalwood', 'Tonka bean', 'Patchouli'] },
+  { name: 'Polo Sport', brand: 'Ralph Lauren', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aquatic Fresh', notes: ['Aldehydes', 'Mint', 'Lavender', 'Ginger', 'Aquatic notes', 'Musk'] },
+  { name: 'Libre Intense', brand: 'Yves Saint Laurent', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Lavender', notes: ['Lavender', 'Orange blossom', 'Orchid', 'Vanilla', 'Tonka bean'] },
+  { name: 'Mon Paris', brand: 'Yves Saint Laurent', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Raspberry', 'Pear', 'Datura', 'Peony', 'Patchouli', 'White musk'] },
+  { name: "L'Homme", brand: 'Yves Saint Laurent', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Spicy', notes: ['Ginger', 'Citron', 'Basil', 'Tonka bean', 'Cedar', 'Vetiver'] },
+  { name: 'Kouros', brand: 'Yves Saint Laurent', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic Fougere', notes: ['Aldehydes', 'Coriander', 'Clove', 'Carnation', 'Oakmoss', 'Honey', 'Vanilla', 'Leather'] },
+  { name: 'Black Opium Intense', brand: 'Yves Saint Laurent', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Vanilla Coffee', notes: ['Coffee', 'Black tea', 'Vanilla', 'Cedar'] },
+  { name: '1 Million Parfum', brand: 'Rabanne', audience: 'Men', concentration: 'Parfum', scentFamily: 'Leather Spicy', notes: ['Blood orange', 'Solar notes', 'Tuberose', 'Leather', 'Amber'] },
+  { name: '1 Million Royal', brand: 'Rabanne', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fresh Spicy', notes: ['Lavender', 'Cardamom', 'Cedar', 'Benzoin', 'Amber'] },
+  { name: 'Invictus Platinum', brand: 'Rabanne', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Aromatic Fresh', notes: ['Grapefruit', 'Mint', 'Lavender', 'Guaiac wood', 'Ambergris'] },
+  { name: 'Invictus Legend', brand: 'Rabanne', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Sweet Spicy', notes: ['Sea salt', 'Saffron', 'Lavender', 'Vanilla', 'Tonka bean'] },
+  { name: 'Phantom Intense', brand: 'Rabanne', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Lavender Vanilla', notes: ['Lavender', 'Lemon', 'Vanilla', 'Woody notes'] },
+  { name: 'Olympea Intense', brand: 'Rabanne', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Vanilla Floral', notes: ['Salted vanilla', 'Jasmine', 'Amber', 'Sandalwood'] },
+  { name: 'Fame Intense', brand: 'Rabanne', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Incense', notes: ['Mango', 'Incense', 'Jasmine', 'Vanilla'] },
+  { name: 'Le Male Lover', brand: 'Jean Paul Gaultier', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Vanilla Lavender', notes: ['Lavender', 'Orange blossom', 'Vanilla', 'Tonka bean'] },
+  { name: 'Scandal Absolu', brand: 'Jean Paul Gaultier', audience: 'Women', concentration: 'Parfum', scentFamily: 'Honey Floral', notes: ['Orange blossom', 'Honey', 'Sandalwood', 'Patchouli'] },
+  { name: 'Gaultier Divine', brand: 'Jean Paul Gaultier', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Marine Floral', notes: ['Bergamot', 'Calypsone', 'Ylang ylang', 'Meringue'] },
+  { name: 'Ultra Male Intense', brand: 'Jean Paul Gaultier', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Sweet Spicy', notes: ['Pear', 'Lavender', 'Cinnamon', 'Vanilla', 'Amber'] },
+  { name: 'Eros Parfum', brand: 'Versace', audience: 'Men', concentration: 'Parfum', scentFamily: 'Vanilla Aromatic', notes: ['Mint', 'Lemon', 'Tonka bean', 'Vanilla', 'Amber'] },
+  { name: 'Dylan Purple', brand: 'Versace', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Fruity Floral', notes: ['Pear', 'Pomelo', 'Freesia', 'Rose', 'Patchouli', 'Musk'] },
+  { name: 'Blue Jeans', brand: 'Versace', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic Fougere', notes: ['Bergamot', 'Lavender', 'Cinnamon', 'Rose', 'Cedar', 'Tonka bean'] },
+  { name: 'Reflection', brand: 'Amouage', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Floral Woody', notes: ['Rosemary', 'Pink pepper', 'Neroli', 'Orris', 'Jasmine', 'Sandalwood', 'Cedar'] },
+  { name: 'Interlude', brand: 'Amouage', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Spicy Smoky', notes: ['Oregano', 'Bergamot', 'Incense', 'Opoponax', 'Amber', 'Leather', 'Oud'] },
+  { name: 'Guidance', brand: 'Amouage', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Woody Floral', notes: ['Pear', 'Frankincense', 'Rose', 'Sandalwood', 'Akigalawood', 'Vanilla'] },
+  { name: 'Jubilation XXV', brand: 'Amouage', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Oriental Spicy', notes: ['Blackberry', 'Orange', 'Honey', 'Oud', 'Amber', 'Musk', 'Myrrh'] },
+  { name: 'Gentle Fluidity', brand: 'Maison Francis Kurkdjian', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Musky Vanilla', notes: ['Juniper', 'Nutmeg', 'Coriander', 'Vanilla', 'Musk', 'Amber', 'Sandalwood'] },
+  { name: 'Oud Satin Mood', brand: 'Maison Francis Kurkdjian', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Rose Oud', notes: ['Violet', 'Rose', 'Oud', 'Vanilla', 'Amber'] },
+  { name: '724', brand: 'Maison Francis Kurkdjian', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Floral Musky', notes: ['Aldehydes', 'Bergamot', 'Jasmine', 'White musk', 'Sandalwood'] },
+  { name: 'Amyris', brand: 'Maison Francis Kurkdjian', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Citrus', notes: ['Rosemary', 'Bergamot', 'Iris', 'Amberwood', 'Tonka bean'] },
 ];
 
 function norm(value: string) {
   return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
+function prepareKey(value: string) {
+  return norm(value
+    .replace(/\b\d+\s*ml\b/gi, ' ')
+    .replace(/\b(edp|edt|edc|eau de parfum|eau de toilette|eau de cologne|parfum intense|extrait)\b/gi, ' ')
+    .replace(/\bmfk\b/gi, ' maison francis kurkdjian ')
+    .replace(/\bysl\b/gi, ' yves saint laurent ')
+    .replace(/\bjpg\b/gi, ' jean paul gaultier ')
+    .replace(/\bd\s*&\s*g\b|\bdg\b/gi, ' dolce gabbana ')
+    .replace(/\brabbane\b/gi, ' rabanne ')
+    .replace(/\bpaco rabanne\b/gi, ' rabanne ')
+    .replace(/\bck one\b/gi, ' calvin klein one ')
+    .replace(/\bfragrance\b|\bperfume\b/gi, ' ')
+    .replace(/^add\s+/i, ''));
+}
+
+function editDistance(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  const rows = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = 0; i <= a.length; i += 1) rows[i][0] = i;
+  for (let j = 0; j <= b.length; j += 1) rows[0][j] = j;
+  for (let i = 1; i <= a.length; i += 1) {
+    for (let j = 1; j <= b.length; j += 1) {
+      rows[i][j] = a[i - 1] === b[j - 1]
+        ? rows[i - 1][j - 1]
+        : 1 + Math.min(rows[i - 1][j], rows[i][j - 1], rows[i - 1][j - 1]);
+    }
+  }
+  return rows[a.length][b.length];
+}
+
 export function lookupFragrance(input: string): { fact: FragranceFact; size: string } | null {
   const sizeMatch = input.match(/\b(\d+)\s*ml\b/i);
   const size = sizeMatch ? `${sizeMatch[1]}ml` : '100ml';
-  const key = norm(input.replace(/\b\d+\s*ml\b/gi, '').replace(/\b(edp|edt|edc|eau de parfum|eau de toilette|parfum intense)\b/gi, ' ').replace(/^add\s+/i, ''));
-  if (key.length < 2 && key !== 'y') return null;
+  const keys = [norm(input.replace(/\b\d+\s*ml\b/gi, ' ').replace(/^add\s+/i, '')), prepareKey(input)].filter((key, index, all) => key.length > 1 && all.indexOf(key) === index);
+  if (!keys.length && norm(input) !== 'y') return null;
+  if (norm(input) === 'y') keys.push('y');
   let best: { fact: FragranceFact; score: number } | null = null;
   for (const fact of facts) {
     const names = [fact.name, ...(fact.aliases ?? [])];
     const candidates = names.flatMap((name) => [norm(name), norm(`${fact.brand} ${name}`)]);
     for (const candidate of candidates) {
       if (candidate.length < 2 && candidate !== 'y') continue;
-      let score = 0;
-      if (candidate === key) score = 100;
-      else if (key.includes(candidate) && candidate.length >= 4) score = 60 + candidate.length;
-      else if (candidate.includes(key) && key.length >= 5) score = 40 + key.length;
-      if (score > (best?.score ?? 0)) best = { fact, score };
+      for (const key of keys) {
+        let score = 0;
+        if (candidate === key) score = 100;
+        else if (key.includes(candidate) && candidate.length >= 4) score = 60 + candidate.length;
+        else if (candidate.includes(key) && key.length >= 5) score = 40 + key.length;
+        else if (candidate.length >= 5) {
+          const distance = editDistance(key, candidate);
+          if (distance === 1) score = 80;
+          else if (distance === 2 && candidate.length >= 10) score = 48;
+        }
+        if (score > (best?.score ?? 0)) best = { fact, score };
+      }
     }
   }
   return best && best.score >= 40 ? { fact: best.fact, size } : null;
