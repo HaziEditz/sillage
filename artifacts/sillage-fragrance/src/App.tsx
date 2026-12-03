@@ -663,9 +663,35 @@ function Shell({ children, cart }: { children: ReactNode; cart: CartApi }) {
   return <><Header cart={cart}/>{children}{!isAdmin && <Footer/>}</>;
 }
 
+function sharperPhoto(url: string) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.endsWith('chemistwarehouse.co.nz')) {
+      parsed.pathname = parsed.pathname.replace(/_200(\.[a-z0-9]+)$/i, '_800$1');
+    }
+    if (parsed.pathname.includes('/cdn/shop/')) {
+      parsed.pathname = parsed.pathname.replace(/_(\d+)x(\d+)(\.[a-z0-9]+)$/i, (_match, width, height, ext) => (
+        Number(width) >= 1400 && Number(height) >= 1400 ? `_${width}x${height}${ext}` : `_1600x1600${ext}`
+      ));
+      const asked = Number(parsed.searchParams.get('width'));
+      if (parsed.searchParams.has('width') && asked < 1400) parsed.searchParams.set('width', '1600');
+    }
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+function productPhotos(product: Product) {
+  const urls = [...new Set([product.imageUrl, ...(product.imageUrls ?? [])].filter((url): url is string => Boolean(url)).map(sharperPhoto))];
+  const hasFull = urls.some((url) => url.includes('purpose=fullsize'));
+  const shown = hasFull ? urls.filter((url) => !url.includes('purpose=inline')) : urls;
+  return shown.length ? shown : urls;
+}
+
 function ProductImage({ product, className = '' }: { product?: Product | null; className?: string }) {
   return <div className={`product-art ${className}`} data-testid={product ? `img-product-${product.id}` : 'img-product-placeholder'}>
-    {product?.imageUrl ? <img src={product.imageUrl} alt={`${product.brand} ${product.name}`} loading="lazy"/> :
+    {product?.imageUrl ? <img src={sharperPhoto(product.imageUrl)} alt={`${product.brand} ${product.name}`} loading="lazy"/> :
       <div className="art-placeholder"><span className="art-label">{product ? 'Image not supplied' : 'A considered collection'}</span></div>}
   </div>;
 }
@@ -738,10 +764,6 @@ function SamplesPage({ cart }: { cart: CartApi }) {
   return <main className="wrap"><div className="page-head"><span className="eyebrow">2 ml · $7</span><h1>Samples</h1><p>Every fragrance in stock is also available as a 2 ml sample for $7. The same scent, a smaller amount, so you can meet it before a full bottle.</p></div>
     {isLoading ? <ProductSkeletons/> : isError ? <QueryError retry={() => void refetch()}/> : samples.length ? <div className="product-grid">{samples.map(({ product, sample }) => <article className="product-card" key={product.id} data-testid={`card-sample-${product.id}`}><ProductImage product={product}/><div className="product-meta"><div><p className="product-brand">{product.brand}</p><h3 className="product-name">{product.name}</h3><p className="product-size">2 ml sample</p></div><span className="product-price">{money(sample.priceMinor)}</span></div><button className="button button-small" style={{marginTop:16}} onClick={() => { cart.add(product, sample); setAdded(product.id); }} data-testid={`button-add-sample-${product.id}`}>{added === product.id ? 'Added to bag' : 'Add sample'}</button></article>)}</div> : <div className="empty-state"><div className="empty-mark"><Package size={20}/></div><h2>Samples follow the inventory</h2><p>When a fragrance is in stock, its 2 ml sample appears here for $7.</p></div>}
   </main>;
-}
-
-function productPhotos(product: Product) {
-  return [...new Set([product.imageUrl, ...(product.imageUrls ?? [])].filter((url): url is string => Boolean(url)))];
 }
 
 function ProductGallery({ product }: { product: Product }) {
