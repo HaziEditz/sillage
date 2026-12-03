@@ -1708,6 +1708,28 @@ function AdminProducts() {
   </AdminLayout>;
 }
 
+function downloadInventory(products: Product[]) {
+  const header = ['Fragrance', 'Brand', 'Size', 'Code', 'On hand', 'Price NZD', 'Status'];
+  const lines = products.flatMap((product) => product.variants.map((variant) => [
+    product.name,
+    product.brand,
+    variant.size,
+    variant.sku,
+    String(variant.stock),
+    (variant.priceMinor / 100).toFixed(2),
+    product.status,
+  ]));
+  const csv = [header, ...lines].map((line) => line.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(',')).join('\n');
+  const file = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Pacific/Auckland' });
+  link.href = url;
+  link.download = `arvesso-inventory-${day}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 function AdminInventory() {
   const {data:products,isLoading,isError,error,refetch}=useGetAdminProducts({query:{queryKey:getGetAdminProductsQueryKey()}});
   const adjust=useAdjustInventory(); const qc=useQueryClient();
@@ -1716,7 +1738,7 @@ function AdminInventory() {
   const variants=products?.flatMap(p=>p.variants.filter(v=>!v.sku.startsWith('SAMPLE-')).map(v=>({product:p,variant:v})))||[];
   const change=(id:number,key:'delta'|'reason',value:string)=>setDraft(old=>({...old,[id]:{delta:old[id]?.delta||'',reason:old[id]?.reason||'', [key]:value}}));
   const submit=(id:number)=>{const item=draft[id];if(!item||Number(item.delta)===0||item.reason.trim().length<3){setMessage('Enter a non-zero adjustment and a reason of at least three characters.');return;}setMessage('');adjust.mutate({data:{variantId:id,delta:Number(item.delta),reason:item.reason}},{onSuccess:async()=>{await qc.invalidateQueries({queryKey:getGetAdminProductsQueryKey()});await qc.invalidateQueries({queryKey:getGetAdminDashboardQueryKey()});setDraft(o=>({...o,[id]:{delta:'',reason:''}}));setMessage('Stock adjustment recorded.');},onError:()=>setMessage('Stock could not be adjusted. Please check the amount and try again.')});};
-  return <AdminLayout><div className="admin-top"><div><span className="eyebrow">Stock ledger</span><h1>Inventory</h1></div></div>{message&&<div className="notice">{message}</div>}{isLoading?<div className="skeleton" style={{height:220}}/>:isError?<><AdminError error={error}/><button className="button button-small" onClick={()=>void refetch()}>Retry</button></>:variants.length?<div className="table-wrap"><table className="data-table"><thead><tr><th>Product / size</th><th>SKU</th><th>On hand</th><th>Adjust stock</th></tr></thead><tbody>{variants.map(({product,variant})=><tr key={variant.id}><td><strong>{product.name}</strong><div className="product-size">{variant.size}</div></td><td>{variant.sku}</td><td><span className={variant.stock<=3?'status-pill':''}>{variant.stock}</span></td><td><div className="admin-actions"><input className="field" style={{width:76}} type="number" value={draft[variant.id]?.delta||''} onChange={e=>change(variant.id,'delta',e.target.value)} placeholder="+ / −" aria-label={`Stock delta ${variant.id}`} data-testid={`input-stock-delta-${variant.id}`}/><input className="field" style={{width:170}} value={draft[variant.id]?.reason||''} onChange={e=>change(variant.id,'reason',e.target.value)} placeholder="Adjustment reason" aria-label={`Reason ${variant.id}`} data-testid={`input-stock-reason-${variant.id}`}/><button className="button button-outline button-small" disabled={adjust.isPending} onClick={()=>submit(variant.id)} data-testid={`button-adjust-stock-${variant.id}`}>Apply</button></div></td></tr>)}</tbody></table></div>:<EmptyCatalog admin/>}</AdminLayout>;
+  return <AdminLayout><div className="admin-top"><div><span className="eyebrow">Stock ledger</span><h1>Inventory</h1></div><button className="button button-outline button-small" type="button" disabled={!products?.length} onClick={() => products && downloadInventory(products)} data-testid="button-download-inventory">Download inventory</button></div>{message&&<div className="notice">{message}</div>}{isLoading?<div className="skeleton" style={{height:220}}/>:isError?<><AdminError error={error}/><button className="button button-small" onClick={()=>void refetch()}>Retry</button></>:variants.length?<div className="table-wrap"><table className="data-table"><thead><tr><th>Product / size</th><th>SKU</th><th>On hand</th><th>Adjust stock</th></tr></thead><tbody>{variants.map(({product,variant})=><tr key={variant.id}><td><strong>{product.name}</strong><div className="product-size">{variant.size}</div></td><td>{variant.sku}</td><td><span className={variant.stock<=3?'status-pill':''}>{variant.stock}</span></td><td><div className="admin-actions"><input className="field" style={{width:76}} type="number" value={draft[variant.id]?.delta||''} onChange={e=>change(variant.id,'delta',e.target.value)} placeholder="+ / −" aria-label={`Stock delta ${variant.id}`} data-testid={`input-stock-delta-${variant.id}`}/><input className="field" style={{width:170}} value={draft[variant.id]?.reason||''} onChange={e=>change(variant.id,'reason',e.target.value)} placeholder="Adjustment reason" aria-label={`Reason ${variant.id}`} data-testid={`input-stock-reason-${variant.id}`}/><button className="button button-outline button-small" disabled={adjust.isPending} onClick={()=>submit(variant.id)} data-testid={`button-adjust-stock-${variant.id}`}>Apply</button></div></td></tr>)}</tbody></table></div>:<EmptyCatalog admin/>}</AdminLayout>;
 }
 function AdminOrders(){const {data:orders,isLoading,isError,error,refetch}=useGetAdminOrders({query:{queryKey:getGetAdminOrdersQueryKey()}});return <AdminLayout><div className="admin-top"><div><span className="eyebrow">Fulfilment</span><h1>Orders</h1></div></div>{isLoading?<div className="skeleton" style={{height:220}}/>:isError?<><AdminError error={error}/><button className="button button-small" onClick={()=>void refetch()}>Retry</button></>:orders?.length?<OrderTable orders={orders}/>:<EmptyAdmin message="No orders yet. Customer orders will appear here after checkout."/>}</AdminLayout>;}
 
