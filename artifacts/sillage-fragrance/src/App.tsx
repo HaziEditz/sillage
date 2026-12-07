@@ -60,7 +60,7 @@ const clerkAppearance = {
   },
   elements: {
     rootBox: { width: '100%', display: 'flex', justifyContent: 'center' },
-    cardBox: { backgroundColor: '#f6f3ec', border: '1px solid #d8d3ca', borderRadius: '2px', width: '440px', maxWidth: '100%', overflow: 'hidden', boxShadow: 'none' },
+    cardBox: { backgroundColor: '#f6f3ec', border: '1px solid #d8d3ca', borderRadius: '2px', width: '100%', maxWidth: '440px', overflow: 'hidden', boxShadow: 'none' },
     card: { boxShadow: 'none', border: '0', backgroundColor: 'transparent', borderRadius: '0' },
     footer: { boxShadow: 'none', border: '0', backgroundColor: 'transparent', borderRadius: '0' },
     headerTitle: { color: '#292723', fontFamily: "'Playfair Display', Georgia, serif", fontWeight: '400' },
@@ -1258,7 +1258,7 @@ function AccountSettingsPage() {
   const { isLoaded, user } = useUser();
   if (!isLoaded) return <main className="wrap account-page"><div className="skeleton account-loading"/></main>;
   if (!user) return <main className="wrap account-page"><div className="account-heading"><span className="eyebrow">Account settings</span><h1>Sign in to continue.</h1><p>Your profile and security settings are private to your account.</p><Link className="button" href="/sign-in">Sign in <ArrowRight size={14}/></Link></div></main>;
-  return <main className="wrap account-settings-page"><div className="account-settings-heading"><Link className="text-link eyebrow" href="/account"><ArrowLeft size={13}/> Back to your account</Link><h1>Profile & security</h1></div><UserProfile routing="hash"/></main>;
+  return <main className="wrap account-settings-page"><div className="account-settings-heading"><Link className="text-link eyebrow" href="/account"><ArrowLeft size={13}/> Back to your account</Link><h1>Profile & security</h1></div><UserProfile routing="hash" appearance={{ elements: { rootBox: { width: '100%', maxWidth: '920px' }, cardBox: { width: '100%', maxWidth: '920px', overflow: 'visible' }, navbarButton: { width: '100%', justifyContent: 'flex-start' } } }}/></main>;
 }
 
 const adminRoutes=[['/admin','Overview'],['/admin/products','Products'],['/admin/inventory','Inventory'],['/admin/orders','Orders'],['/admin/cash','Cash'],['/admin/delivery','Delivery'],['/admin/inbox','Inbox'],['/admin/discounts','Discounts']];
