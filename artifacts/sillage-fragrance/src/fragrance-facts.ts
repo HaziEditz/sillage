@@ -84,6 +84,8 @@ const facts: FragranceFact[] = [
   { name: 'Fahrenheit', brand: 'Dior', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Leather Woody', notes: ['Lavender', 'Nutmeg', 'Cedar', 'Leather', 'Violet leaf'] },
   { name: 'Miss Dior', brand: 'Dior', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Rose', 'Peony', 'Lily of the valley', 'Musk'] },
   { name: "J'adore", brand: 'Dior', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Ylang ylang', 'Damask rose', 'Jasmine', 'Tuberose'] },
+  { name: 'Absolu Aventus', brand: 'Creed', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fruity Woody', notes: ['Bergamot', 'Grapefruit', 'Ginger', 'Pineapple', 'Cardamom', 'Cinnamon', 'Patchouli', 'Vetiver', 'Labdanum'], aliases: ['aventus absolu', 'absolu aventus'] },
+  { name: 'Aventus For Her', brand: 'Creed', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Pink pepper', 'Green apple', 'Bergamot', 'Rose', 'Sandalwood', 'Patchouli', 'Musk', 'Amber'], aliases: ['aventus for her', 'aventus her'] },
   { name: 'Aventus', brand: 'Creed', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fruity Woody', notes: ['Pineapple', 'Bergamot', 'Birch', 'Jasmine', 'Musk', 'Oakmoss', 'Vanilla'] },
   { name: 'Green Irish Tweed', brand: 'Creed', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fresh Aromatic', notes: ['Lemon', 'Verbena', 'Violet leaf', 'Iris', 'Sandalwood'] },
   { name: 'Silver Mountain Water', brand: 'Creed', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Citrus Green', notes: ['Bergamot', 'Mandarin', 'Green tea', 'Blackcurrant', 'Musk', 'Sandalwood'] },

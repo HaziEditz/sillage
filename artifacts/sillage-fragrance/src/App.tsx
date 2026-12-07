@@ -739,7 +739,7 @@ function ShopPage() {
   useEffect(() => {
     void fetch('/api/products/brands').then(async (response) => {
       const body: unknown = await response.json().catch(() => null);
-      if (response.ok && Array.isArray(body)) setBrands(body.filter((item): item is string => typeof item === 'string' && item.trim().length > 0));
+      if (response.ok && Array.isArray(body)) setBrands([...new Map(body.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => [item.trim().toLowerCase(), item.trim()])).values()]);
     });
   }, []);
   const { data, isLoading, isFetching, isError, refetch } = useGetProducts({ q: q || undefined, brand: brand || undefined, audience: audience || undefined, sort, page: 1, pageSize: 48 }, { query: { placeholderData: (previous) => previous } });

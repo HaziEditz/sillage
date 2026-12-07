@@ -566,7 +566,7 @@ router.get("/products", async (req, res): Promise<void> => {
   }
   const { q, brand, audience, sort, page = 1, pageSize = 12 } = params.data;
   const conditions = [eq(productsTable.status, "published")];
-  if (brand) conditions.push(eq(productsTable.brand, brand));
+  if (brand) conditions.push(sql`btrim(${productsTable.brand}) = ${brand.trim()}`);
   if (audience) conditions.push(sql`lower(${productsTable.audience}) = ${audience.toLowerCase()}`);
   if (q) {
     const term = `%${q.replace(/[%_]/g, "\\$&")}%`;
@@ -668,11 +668,16 @@ router.get("/checkout/config", async (req, res): Promise<void> => {
 
 router.get("/products/brands", async (_req, res): Promise<void> => {
   const rows = await db
-    .selectDistinct({ brand: productsTable.brand })
+    .select({ brand: productsTable.brand })
     .from(productsTable)
-    .where(eq(productsTable.status, "published"))
-    .orderBy(asc(productsTable.brand));
-  res.json(rows.map((row) => row.brand).filter(Boolean));
+    .where(eq(productsTable.status, "published"));
+  const brands = new Map<string, string>();
+  for (const row of rows) {
+    const brand = row.brand.trim();
+    if (!brand || brands.has(brand.toLowerCase())) continue;
+    brands.set(brand.toLowerCase(), brand);
+  }
+  res.json([...brands.values()].sort((a, b) => a.localeCompare(b)));
 });
 
 router.get("/products/:slug", async (req, res): Promise<void> => {
