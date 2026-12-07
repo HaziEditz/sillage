@@ -359,8 +359,19 @@ button { cursor: pointer; }
 .account-empty-orders p { color:#77736b; font-size:10px; margin:6px 0 0; }
 .account-empty-orders .button { white-space:nowrap; }
 .account-settings-page { padding:38px 0 90px; }
-.account-settings-page .cl-rootBox, .account-settings-page .cl-cardBox { width:100%; max-width:920px; }
-.account-settings-page .cl-navbarButton { width:100%; justify-content:flex-start; }
+.account-settings-page .cl-rootBox,
+.account-settings-page .cl-cardBox { width:100% !important; max-width:920px !important; height:auto !important; min-height:0 !important; overflow:visible !important; }
+.account-settings-page .cl-cardBox { display:flex !important; flex-direction:row !important; align-items:stretch !important; }
+.account-settings-page .cl-navbar:not([tabindex]) { flex:0 0 200px !important; width:200px !important; max-width:200px !important; height:auto !important; }
+.account-settings-page .cl-scrollBox,
+.account-settings-page .cl-pageScrollBox,
+.account-settings-page .cl-page,
+.account-settings-page .cl-profilePage { align-self:stretch !important; width:auto !important; max-width:100% !important; min-width:0 !important; height:auto !important; max-height:none !important; overflow:visible !important; flex:1 1 auto !important; }
+.account-settings-page .cl-profileSection { flex-direction:column-reverse !important; align-items:stretch !important; gap:10px !important; }
+.account-settings-page .cl-profileSectionHeader { width:auto !important; max-width:none !important; margin-top:0 !important; transform:none !important; align-self:stretch !important; }
+.account-settings-page .cl-profileSectionContent { width:100% !important; min-width:0 !important; }
+.account-settings-page .cl-profileSectionItem { flex-wrap:wrap !important; height:auto !important; align-items:center !important; }
+.account-settings-page .cl-profileSectionPrimaryButton { white-space:normal !important; height:auto !important; }
 .account-settings-heading { margin-bottom:30px; }
 .account-settings-heading > a { display:inline-flex; }
 .account-settings-heading h1 { font-size:48px; }
@@ -443,8 +454,10 @@ button { cursor: pointer; }
  .account-sidebar { position:static; display:flex; overflow:auto; gap:4px; padding:10px 0; border-bottom:1px solid #d8d3ca; }
  .account-sidebar > .eyebrow, .account-sidebar-note { display:none; }
  .account-nav-link { flex:0 0 auto; width:auto; white-space:nowrap; padding:0 12px; }
- .account-settings-page .cl-cardBox { flex-direction:column; }
- .account-settings-page .cl-navbar, .account-settings-page .cl-navbarButton { width:100%; }
+ .account-settings-page .cl-cardBox { flex-direction:column !important; }
+ .account-settings-page .cl-navbar:not([tabindex]) { flex:none !important; width:100% !important; max-width:none !important; }
+ .account-settings-page .cl-navbarButtons { display:flex !important; flex-direction:row !important; flex-wrap:wrap !important; gap:6px !important; }
+ .account-settings-page .cl-navbarButton { width:auto !important; }
  .account-nav-link svg { display:none; }
  .account-profile-card { flex-wrap:wrap; gap:13px; padding:19px; }
  .account-avatar { width:50px; height:50px; }
