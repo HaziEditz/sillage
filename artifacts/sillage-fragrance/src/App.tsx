@@ -700,11 +700,17 @@ const isSample = (variant: ProductVariant) => variant.sku.startsWith('SAMPLE-');
 const bottleVariants = (product: Product) => product.variants.filter((variant) => !isSample(variant));
 
 function ProductCard({ product }: { product: Product }) {
-  const cheapest = [...bottleVariants(product)].sort((a, b) => a.priceMinor - b.priceMinor)[0];
+  const bottles = [...bottleVariants(product)].sort((a, b) => {
+    const amount = (size: string) => Number(size.match(/(\d+(?:\.\d+)?)/)?.[1] ?? 0);
+    return amount(a.size) - amount(b.size) || a.priceMinor - b.priceMinor;
+  });
+  const cheapest = [...bottles].sort((a, b) => a.priceMinor - b.priceMinor)[0];
+  const pricedFrom = bottles.some((item) => item.priceMinor !== cheapest?.priceMinor);
   return <Link href={`/product/${product.slug}`} className="product-card" data-testid={`card-product-${product.id}`}>
     <ProductImage product={product}/>
-    <div className="product-meta"><div><p className="product-brand">{product.brand}</p><h3 className="product-name">{product.name}</h3>{cheapest && <p className="product-size">{cheapest.sku}</p>}<p className="product-size">{product.scentFamily || product.audience}</p></div>
-      {cheapest && <span className="product-price">{money(cheapest.priceMinor)}</span>}</div>
+    <div className="product-meta"><div><p className="product-brand">{product.brand}</p><h3 className="product-name">{product.name}</h3>{bottles.length === 1 && <p className="product-size">{bottles[0].sku}</p>}<p className="product-size">{product.scentFamily || product.audience}</p>
+      {bottles.length > 0 && <div className="variant-list card-variants">{bottles.map((item) => <span className="variant-option" key={item.id}>{item.size}</span>)}</div>}</div>
+      {cheapest && <span className="product-price">{pricedFrom ? `From ${money(cheapest.priceMinor)}` : money(cheapest.priceMinor)}</span>}</div>
   </Link>;
 }
 

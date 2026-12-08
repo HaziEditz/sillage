@@ -199,6 +199,8 @@ button { cursor: pointer; }
 .detail-price { font-size:15px; margin:22px 0 30px; }
 .detail-description { color:#706d65; font-size:13px; line-height:1.9; max-width:470px; white-space:pre-line; }
 .variant-list { display:flex; gap:8px; margin:13px 0 22px; flex-wrap:wrap; }
+.card-variants { margin:10px 0 0; }
+.card-variants .variant-option { padding:7px 10px; }
 .variant-option { background:transparent; border:1px solid #d0cbc1; padding:12px 17px; font-size:11px; }
 .variant-option.selected { background:#292723; color:#f6f2e9; border-color:#292723; }
 .detail-info .button { width:min(100%,390px); }
