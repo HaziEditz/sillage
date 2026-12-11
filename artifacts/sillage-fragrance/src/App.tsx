@@ -736,11 +736,41 @@ function HomePage() {
   </>;
 }
 
+const CATALOG_PAGE_SIZE = 12;
+
+function pageNumbers(current: number, pages: number) {
+  if (pages <= 7) return Array.from({ length: pages }, (_, index) => index + 1);
+  const wanted = [1, pages, current - 1, current, current + 1].filter((page, index, all) => page >= 1 && page <= pages && all.indexOf(page) === index).sort((a, b) => a - b);
+  const items: Array<number | 'gap'> = [];
+  wanted.forEach((page, index) => {
+    if (index > 0 && page - wanted[index - 1] > 1) items.push('gap');
+    items.push(page);
+  });
+  return items;
+}
+
+function CatalogPager({ page, total, pageSize, onPage }: { page: number; total: number; pageSize: number; onPage: (page: number) => void }) {
+  const pages = Math.ceil(total / pageSize);
+  if (pages <= 1) return null;
+  const go = (next: number) => {
+    onPage(next);
+    document.querySelector('.page-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  return <nav className="page-nav" aria-label="Fragrance pages">
+    <button type="button" className="page-link" disabled={page <= 1} onClick={() => go(page - 1)} aria-label="Previous page">Previous</button>
+    {pageNumbers(page, pages).map((item, index) => item === 'gap'
+      ? <span className="page-gap" key={`gap-${index}`}>…</span>
+      : <button type="button" key={item} className={`page-link${item === page ? ' is-current' : ''}`} aria-current={item === page ? 'page' : undefined} onClick={() => go(item)}>{item}</button>)}
+    <button type="button" className="page-link" disabled={page >= pages} onClick={() => go(page + 1)} aria-label="Next page">Next</button>
+  </nav>;
+}
+
 function ShopPage() {
   const [q, setQ] = useState('');
   const [brand, setBrand] = useState('');
   const [audience, setAudience] = useState('');
   const [sort, setSort] = useState<'newest'|'price-asc'|'price-desc'|'name'>('newest');
+  const [page, setPage] = useState(1);
   const [brands, setBrands] = useState<string[]>([]);
   useEffect(() => {
     void fetch('/api/products/brands').then(async (response) => {
@@ -748,15 +778,15 @@ function ShopPage() {
       if (response.ok && Array.isArray(body)) setBrands([...new Map(body.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => [item.trim().toLowerCase(), item.trim()])).values()]);
     });
   }, []);
-  const { data, isLoading, isFetching, isError, refetch } = useGetProducts({ q: q || undefined, brand: brand || undefined, audience: audience || undefined, sort, page: 1, pageSize: 48 }, { query: { placeholderData: (previous) => previous } });
+  const { data, isLoading, isFetching, isError, refetch } = useGetProducts({ q: q || undefined, brand: brand || undefined, audience: audience || undefined, sort, page, pageSize: CATALOG_PAGE_SIZE }, { query: { placeholderData: (previous) => previous } });
   const updating = isFetching && !isLoading;
   return <main className="wrap"><div className="page-head"><span className="eyebrow">The Arvessó edit</span><h1>Fragrance</h1><p>Explore an evolving collection of distinctive fragrance. Search by name, brand or the notes you love.</p></div>
-    <div className={`catalog-tools${updating ? ' is-updating' : ''}`}><label style={{position:'relative',flex:1}}><Search size={15} style={{position:'absolute',left:13,top:14,color:'#77736b'}}/><input className="field" style={{paddingLeft:38}} value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search name, brand or notes" aria-label="Search fragrances" data-testid="input-search-products"/></label>
-      <select className="select brand-filter" value={brand} onChange={(e)=>setBrand(e.target.value)} aria-label="Filter by brand" data-testid="select-brand"><option value="">All brands</option>{brands.map((name) => <option key={name} value={name}>{name}</option>)}</select>
-      <select className="select" value={audience} onChange={(e)=>setAudience(e.target.value)} aria-label="Filter by audience" data-testid="select-audience"><option value="">All audiences</option><option value="women">Women</option><option value="men">Men</option><option value="unisex">Unisex</option></select>
-      <select className="select" value={sort} onChange={(e)=>setSort(e.target.value as typeof sort)} aria-label="Sort collection" data-testid="select-sort"><option value="newest">Recently added</option><option value="name">Name</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select>
+    <div className={`catalog-tools${updating ? ' is-updating' : ''}`}><label style={{position:'relative',flex:1}}><Search size={15} style={{position:'absolute',left:13,top:14,color:'#77736b'}}/><input className="field" style={{paddingLeft:38}} value={q} onChange={(e)=>{ setQ(e.target.value); setPage(1); }} placeholder="Search name, brand or notes" aria-label="Search fragrances" data-testid="input-search-products"/></label>
+      <select className="select brand-filter" value={brand} onChange={(e)=>{ setBrand(e.target.value); setPage(1); }} aria-label="Filter by brand" data-testid="select-brand"><option value="">All brands</option>{brands.map((name) => <option key={name} value={name}>{name}</option>)}</select>
+      <select className="select" value={audience} onChange={(e)=>{ setAudience(e.target.value); setPage(1); }} aria-label="Filter by audience" data-testid="select-audience"><option value="">All audiences</option><option value="women">Women</option><option value="men">Men</option><option value="unisex">Unisex</option></select>
+      <select className="select" value={sort} onChange={(e)=>{ setSort(e.target.value as typeof sort); setPage(1); }} aria-label="Sort collection" data-testid="select-sort"><option value="newest">Recently added</option><option value="name">Name</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select>
     </div>
-    {isLoading ? <ProductSkeletons/> : isError ? <QueryError retry={() => void refetch()}/> : data?.items.length ? <><p className="eyebrow catalog-status" role="status" aria-live="polite">{updating ? <><LoaderCircle size={14} aria-hidden="true"/> Updating the collection…</> : <>{data.total} {data.total === 1 ? 'fragrance' : 'fragrances'}</>}</p><div className={`product-grid${updating ? ' is-updating' : ''}`} aria-busy={updating || undefined}>{data.items.map((product) => <ProductCard key={product.id} product={product}/>)}</div></> : updating ? <p className="eyebrow catalog-status" role="status"><LoaderCircle size={14} aria-hidden="true"/> Updating the collection…</p> : <EmptyCatalog/>}
+    {isLoading ? <ProductSkeletons/> : isError ? <QueryError retry={() => void refetch()}/> : data?.items.length ? <><p className="eyebrow catalog-status" role="status" aria-live="polite">{updating ? <><LoaderCircle size={14} aria-hidden="true"/> Updating the collection…</> : <>{data.total} {data.total === 1 ? 'fragrance' : 'fragrances'}</>}</p><div className={`product-grid${updating ? ' is-updating' : ''}`} aria-busy={updating || undefined}>{data.items.map((product) => <ProductCard key={product.id} product={product}/>)}</div><CatalogPager page={data.page} total={data.total} pageSize={data.pageSize} onPage={setPage}/></> : updating ? <p className="eyebrow catalog-status" role="status"><LoaderCircle size={14} aria-hidden="true"/> Updating the collection…</p> : <EmptyCatalog/>}
   </main>;
 }
 
