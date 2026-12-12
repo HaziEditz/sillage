@@ -49,7 +49,7 @@ const facts: FragranceFact[] = [
   { name: 'Dylan Blue', brand: 'Versace', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic fresh', notes: ['Bergamot', 'Grapefruit', 'Fig leaf', 'Violet', 'Incense', 'Musk'] },
   { name: 'Pour Homme', brand: 'Versace', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Citrus aromatic', notes: ['Lemon', 'Neroli', 'Rosewood', 'Tonka bean', 'Musk'] },
   { name: 'Bright Crystal', brand: 'Versace', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Floral fruity', notes: ['Yuzu', 'Pomegranate', 'Peony', 'Magnolia', 'Musk', 'Amber'] },
-  { name: 'Y For Men', brand: 'Yves Saint Laurent', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Woody Aromatic', notes: ['Apple', 'Ginger', 'Sage', 'Geranium', 'Amberwood', 'Cedar'], aliases: ['ysl y', 'yves saint laurent y', 'y edp', 'y eau de parfum', 'y for men', 'y'] },
+  { name: 'Y For Men', brand: 'Yves Saint Laurent', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Woody Aromatic', notes: ['Apple', 'Ginger', 'Sage', 'Geranium', 'Amberwood', 'Cedar'], aliases: ['ysl y', 'yves saint laurent y', 'y edp', 'y eau de parfum', 'ysl y for men'] },
   { name: 'Y Le Parfum', brand: 'Yves Saint Laurent', audience: 'Men', concentration: 'Le Parfum', scentFamily: 'Aromatic woody', notes: ['Apple', 'Grapefruit', 'Sage', 'Geranium', 'Tonka bean', 'Cedar'] },
   { name: 'Myslf', brand: 'Yves Saint Laurent', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Woody Floral', notes: ['Bergamot', 'Orange', 'Lavender', 'Patchouli', 'Amber', 'Woody notes'], aliases: ['myself', 'ysl myself', 'myslf edp'] },
   { name: "Myslf L'Absolu", brand: 'Yves Saint Laurent', audience: 'Men', concentration: 'Parfum', scentFamily: 'Woody Floral', notes: ['Bergamot', 'Orange blossom', 'Lavender', 'Patchouli', 'Amber'], aliases: ['myslf absolu', 'myself absolu'] },
@@ -83,7 +83,7 @@ const facts: FragranceFact[] = [
   { name: 'Dior Homme Intense', brand: 'Dior', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Woody Iris', notes: ['Lavender', 'Iris', 'Pear', 'Cedar', 'Vetiver'] },
   { name: 'Fahrenheit', brand: 'Dior', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Leather Woody', notes: ['Lavender', 'Nutmeg', 'Cedar', 'Leather', 'Violet leaf'] },
   { name: 'Miss Dior', brand: 'Dior', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Rose', 'Peony', 'Lily of the valley', 'Musk'] },
-  { name: "J'adore", brand: 'Dior', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Ylang ylang', 'Damask rose', 'Jasmine', 'Tuberose'] },
+  { name: "J'adore", brand: 'Dior', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Ylang ylang', 'Damask rose', 'Jasmine', 'Tuberose'], aliases: ['jadore', 'j adore', 'jadore for women', 'dior jadore'] },
   { name: 'Absolu Aventus', brand: 'Creed', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fruity Woody', notes: ['Bergamot', 'Grapefruit', 'Ginger', 'Pineapple', 'Cardamom', 'Cinnamon', 'Patchouli', 'Vetiver', 'Labdanum'], aliases: ['aventus absolu', 'absolu aventus'] },
   { name: 'Aventus For Her', brand: 'Creed', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Pink pepper', 'Green apple', 'Bergamot', 'Rose', 'Sandalwood', 'Patchouli', 'Musk', 'Amber'], aliases: ['aventus for her', 'aventus her'] },
   { name: 'Aventus', brand: 'Creed', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Fruity Woody', notes: ['Pineapple', 'Bergamot', 'Birch', 'Jasmine', 'Musk', 'Oakmoss', 'Vanilla'] },
@@ -123,8 +123,8 @@ const facts: FragranceFact[] = [
   { name: 'Uomo Born in Roma Intense', brand: 'Valentino', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Amber Vanilla', notes: ['Vanilla', 'Lavender', 'Sweet notes', 'Amber'], aliases: ['born in roma intense', 'valentino born in roma intense'] },
   { name: 'Donna Born in Roma', brand: 'Valentino', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Woody', notes: ['Blackcurrant', 'Jasmine', 'Bourbon vanilla', 'Cashmeran'] },
   { name: 'The One', brand: 'Dolce & Gabbana', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Oriental Spicy', notes: ['Grapefruit', 'Basil', 'Ginger', 'Cardamom', 'Amber', 'Tobacco'] },
-  { name: 'Light Blue', brand: 'Dolce & Gabbana', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Citrus Floral', notes: ['Sicilian lemon', 'Apple', 'Jasmine', 'Bamboo', 'Cedar', 'Musk'] },
-  { name: 'Light Blue Pour Homme', brand: 'Dolce & Gabbana', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Citrus Woody', notes: ['Grapefruit', 'Bergamot', 'Pepper', 'Juniper', 'Musk', 'Incense'] },
+  { name: 'Light Blue', brand: 'Dolce & Gabbana', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Citrus Floral', notes: ['Sicilian lemon', 'Apple', 'Jasmine', 'Bamboo', 'Cedar', 'Musk'], aliases: ['light blue for women', 'light blue woman', 'light blue women'] },
+  { name: 'Light Blue Pour Homme', brand: 'Dolce & Gabbana', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Citrus Woody', notes: ['Grapefruit', 'Bergamot', 'Pepper', 'Juniper', 'Musk', 'Incense'], aliases: ['light blue for men', 'light blue man', 'light blue men', 'light blue homme'] },
   { name: 'Devotion', brand: 'Dolce & Gabbana', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Gourmand Floral', notes: ['Lemon', 'Orange blossom', 'Vanilla', 'Panna cotta'] },
   { name: 'K', brand: 'Dolce & Gabbana', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Citrus Aromatic', notes: ['Blood orange', 'Lemon', 'Juniper', 'Geranium', 'Cedar', 'Vetiver'], aliases: ['dolce gabbana k', 'd&g k'] },
   { name: 'Luna Rossa Carbon', brand: 'Prada', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic Fougere', notes: ['Bergamot', 'Lavender', 'Metallic notes', 'Ambroxan', 'Patchouli'] },
@@ -146,7 +146,7 @@ const facts: FragranceFact[] = [
   { name: 'Mon Guerlain', brand: 'Guerlain', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Oriental Floral', notes: ['Lavender', 'Jasmine', 'Sandalwood', 'Vanilla', 'Coumarin'] },
   { name: 'Her', brand: 'Burberry', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Fruity Floral', notes: ['Berries', 'Jasmine', 'Amber', 'Musk', 'Woody notes'] },
   { name: 'Mr Burberry', brand: 'Burberry', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Aromatic', notes: ['Grapefruit', 'Mint', 'Nutmeg', 'Cedar', 'Sandalwood'] },
-  { name: 'Eternity', brand: 'Calvin Klein', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic Fougere', notes: ['Mandarin', 'Lavender', 'Jasmine', 'Sandalwood', 'Amber', 'Musk'] },
+  { name: 'Eternity', brand: 'Calvin Klein', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic Fougere', notes: ['Mandarin', 'Lavender', 'Jasmine', 'Sandalwood', 'Amber', 'Musk'], aliases: ['eternity for men', 'eternity man', 'ck eternity', 'ck eternity for men'] },
   { name: 'CK One', brand: 'Calvin Klein', audience: 'Unisex', concentration: 'Eau de Toilette', scentFamily: 'Citrus Aromatic', notes: ['Pineapple', 'Bergamot', 'Cardamom', 'Jasmine', 'Musk', 'Amber'] },
   { name: 'Explorer', brand: 'Montblanc', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Woody Aromatic', notes: ['Bergamot', 'Pink pepper', 'Leather', 'Vetiver', 'Amber'] },
   { name: 'Legend', brand: 'Montblanc', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic Fougere', notes: ['Bergamot', 'Lavender', 'Pineapple', 'Coumarin', 'Sandalwood', 'Tonka bean'] },
@@ -336,7 +336,7 @@ const facts: FragranceFact[] = [
   { name: 'Orage', brand: 'Louis Vuitton', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Woody Aromatic', notes: ['Bergamot', 'Pink pepper', 'Iris', 'Patchouli', 'Vetiver'] },
   { name: 'Symphony', brand: 'Louis Vuitton', audience: 'Unisex', concentration: 'Eau de Parfum', scentFamily: 'Fruity Fresh', notes: ['Passionfruit', 'Bergamot', 'Ginger', 'Jasmine', 'Musk'] },
   { name: 'Stronger With You Absolutely', brand: 'Emporio Armani', audience: 'Men', concentration: 'Parfum', scentFamily: 'Sweet Spicy', notes: ['Chestnut', 'Rum', 'Lavender', 'Vanilla', 'Tonka bean'] },
-  { name: 'Si', brand: 'Giorgio Armani', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Chypre Fruity', notes: ['Blackcurrant', 'Pear', 'Rose', 'Freesia', 'Vanilla', 'Patchouli', 'Woody notes'] },
+  { name: 'Si', brand: 'Giorgio Armani', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Chypre Fruity', notes: ['Blackcurrant', 'Pear', 'Rose', 'Freesia', 'Vanilla', 'Patchouli', 'Woody notes'], aliases: ['armani si', 'si for women', 'si woman', 'si women'] },
   { name: 'Acqua di Gioia', brand: 'Giorgio Armani', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Aquatic', notes: ['Lemon', 'Mint', 'Jasmine', 'Peony', 'Cedar', 'Labdanum'] },
   { name: 'Because It\'s You', brand: 'Emporio Armani', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Gourmand', notes: ['Raspberry', 'Neroli', 'Rose', 'Vanilla', 'Musk'] },
   { name: 'Light Blue Intense', brand: 'Dolce & Gabbana', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Citrus Woody', notes: ['Grapefruit', 'Juniper', 'Aquatic notes', 'Amber', 'Musk'] },
@@ -359,7 +359,8 @@ const facts: FragranceFact[] = [
   { name: "L'Homme Ideal Eau de Parfum", brand: 'Guerlain', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Almond Vanilla', notes: ['Almond', 'Lavender', 'Vanilla', 'Cedar', 'Leather'] },
   { name: 'Goddess', brand: 'Burberry', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Vanilla Gourmand', notes: ['Lavender', 'Vanilla', 'Cacao', 'Ginger'] },
   { name: 'Hero', brand: 'Burberry', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Woody Aromatic', notes: ['Bergamot', 'Juniper', 'Cedar', 'Cedarwood'] },
-  { name: 'Brit', brand: 'Burberry', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Spicy Woody', notes: ['Ginger', 'Bergamot', 'Cedar', 'Tonka bean', 'Musk'] },
+  { name: 'Brit', brand: 'Burberry', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Spicy Woody', notes: ['Ginger', 'Bergamot', 'Cedar', 'Tonka bean', 'Musk'], aliases: ['burberry brit', 'brit for men', 'brit man'] },
+  { name: 'Brit for Her', brand: 'Burberry', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Pear', 'Almond', 'Peony', 'Sandalwood', 'Vanilla'], aliases: ['burberry brit for her', 'brit woman', 'brit for women'] },
   { name: 'Euphoria', brand: 'Calvin Klein', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Oriental Floral', notes: ['Pomegranate', 'Persimmon', 'Orchid', 'Lotus', 'Mahogany', 'Amber', 'Violet'] },
   { name: 'Obsession', brand: 'Calvin Klein', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Oriental Spicy', notes: ['Lavender', 'Bergamot', 'Cinnamon', 'Nutmeg', 'Vanilla', 'Amber', 'Musk'] },
   { name: 'Defy', brand: 'Calvin Klein', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic Fresh', notes: ['Bergamot', 'Lavender', 'Sage', 'Amber', 'Vetiver'] },
@@ -460,12 +461,12 @@ const facts: FragranceFact[] = [
   { name: 'Play It Cool', brand: 'Cristiano Ronaldo', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Fresh Aromatic', notes: ['Bergamot', 'Mint', 'Lavender', 'Amber', 'Musk'], aliases: ['cr7 play it cool'] },
   { name: 'Fearless', brand: 'Cristiano Ronaldo', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Spicy', notes: ['Grapefruit', 'Cardamom', 'Lavender', 'Cedar', 'Amber'], aliases: ['cr7 fearless'] },
   { name: 'Legacy', brand: 'Cristiano Ronaldo', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Woody Spicy', notes: ['Bergamot', 'Cardamom', 'Lavender', 'Tonka bean', 'Amber'], aliases: ['cr7 legacy', 'cristiano ronaldo legacy'] },
-  { name: 'Eternity for Women', brand: 'Calvin Klein', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Mandarin', 'Freesia', 'Lily', 'Sandalwood', 'Musk'], aliases: ['eternity woman', 'ck eternity women'] },
+  { name: 'Eternity for Women', brand: 'Calvin Klein', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Mandarin', 'Freesia', 'Lily', 'Sandalwood', 'Musk'], aliases: ['eternity woman', 'eternity women', 'ck eternity women', 'ck eternity for women'] },
   { name: 'Be', brand: 'Calvin Klein', audience: 'Unisex', concentration: 'Eau de Toilette', scentFamily: 'Fresh Aromatic', notes: ['Mandarin', 'Juniper', 'Amber', 'Tonka bean'], aliases: ['ck be'] },
   { name: 'CK One Shock', brand: 'Calvin Klein', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Spicy Fresh', notes: ['Cucumber', 'Cardamom', 'Tobacco', 'Amber'], aliases: ['one shock'] },
   { name: 'Tommy', brand: 'Tommy Hilfiger', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Fresh Aromatic', notes: ['Apple', 'Lavender', 'Cranberry', 'Amber'], aliases: ['tommy hilfiger'] },
   { name: 'Tommy Girl', brand: 'Tommy Hilfiger', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Floral Fruity', notes: ['Camellia', 'Mandarin', 'Blackcurrant', 'Magnolia'] },
-  { name: 'Cool Water Woman', brand: 'Davidoff', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Floral Aquatic', notes: ['Melon', 'Quince', 'Lotus', 'Sandalwood'] },
+  { name: 'Cool Water Woman', brand: 'Davidoff', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Floral Aquatic', notes: ['Melon', 'Quince', 'Lotus', 'Sandalwood'], aliases: ['cool water for women', 'cool water women', 'cool water femme'] },
   { name: 'The Game', brand: 'Davidoff', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Spicy Woody', notes: ['Cardamom', 'Lemon', 'Lavender', 'Tonka bean'], aliases: ['davidoff the game'] },
   { name: 'Joop Homme', brand: 'Joop', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Sweet Spicy', notes: ['Orange blossom', 'Cinnamon', 'Tonka bean', 'Vanilla'], aliases: ['joop', 'joop homme'] },
   { name: 'Jump', brand: 'Joop', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Fresh Aromatic', notes: ['Grapefruit', 'Mandarin', 'Lavender', 'Cedar'], aliases: ['joop jump'] },
@@ -493,7 +494,7 @@ const facts: FragranceFact[] = [
   { name: 'Romance', brand: 'Ralph Lauren', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Rose', 'Violet', 'Musk'] },
   { name: 'Dylan Blue Pour Femme', brand: 'Versace', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Apple', 'Blackcurrant', 'Rose', 'Musk', 'Patchouli'] },
   { name: 'Bright Crystal Absolu', brand: 'Versace', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Yuzu', 'Pomegranate', 'Raspberry', 'Peony', 'Musk', 'Amber'] },
-  { name: 'Eros Pour Femme', brand: 'Versace', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Lemon', 'Bergamot', 'Jasmine', 'Peony', 'Sandalwood', 'Musk'] },
+  { name: 'Eros Pour Femme', brand: 'Versace', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Lemon', 'Bergamot', 'Jasmine', 'Peony', 'Sandalwood', 'Musk'], aliases: ['eros for women', 'eros woman', 'eros women', 'eros femme', 'versace eros woman'] },
   { name: 'Poison', brand: 'Dior', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Oriental Spicy', notes: ['Tuberose', 'Plum', 'Coriander', 'Vanilla'], aliases: ['dior poison'] },
   { name: 'Code Parfum', brand: 'Giorgio Armani', audience: 'Men', concentration: 'Parfum', scentFamily: 'Oriental Spicy', notes: ['Sage', 'Lavender', 'Tonka bean', 'Leather'] },
   { name: 'Acqua di Gio Elixir', brand: 'Giorgio Armani', audience: 'Men', concentration: 'Parfum', scentFamily: 'Aquatic Aromatic', notes: ['Sea notes', 'Bergamot', 'Lavender', 'Patchouli', 'Musk'] },
@@ -604,6 +605,19 @@ const facts: FragranceFact[] = [
   { name: "L'Eau d'Issey Pour Homme", brand: 'Issey Miyake', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Citrus', notes: ['Yuzu', 'Lemon', 'Tarragon', 'Cedar', 'Tobacco'] },
   { name: "Terre d'Hermes", brand: 'Hermes', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Citrus', notes: ['Orange', 'Grapefruit', 'Pepper', 'Cedar', 'Vetiver', 'Benzoin'], aliases: ['terre dhermes', 'terre hermes'] },
   { name: 'Un Jardin sur le Nil', brand: 'Hermes', audience: 'Unisex', concentration: 'Eau de Toilette', scentFamily: 'Green Floral', notes: ['Green mango', 'Lotus', 'Incense', 'Sycamore'] },
+  { name: 'Allure', brand: 'Chanel', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Floral', notes: ['Lemon', 'Mandarin', 'Peach', 'Jasmine', 'Rose', 'Vetiver', 'Vanilla'], aliases: ['chanel allure', 'allure for women', 'allure woman'] },
+  { name: 'Addict', brand: 'Dior', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Oriental Floral', notes: ['Mandarin', 'Orange blossom', 'Jasmine', 'Vanilla', 'Sandalwood'], aliases: ['dior addict', 'addict for women'] },
+  { name: 'Code For Women', brand: 'Giorgio Armani', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Oriental Floral', notes: ['Orange blossom', 'Ginger', 'Jasmine', 'Honey', 'Vanilla', 'Sandalwood'], aliases: ['armani code for women', 'armani code woman', 'code woman', 'code femme'] },
+  { name: 'Si Passione', brand: 'Giorgio Armani', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Pear', 'Pink pepper', 'Jasmine', 'Rose', 'Cedar', 'Vanilla'], aliases: ['armani si passione', 'si passione'] },
+  { name: '212 Women', brand: 'Carolina Herrera', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Floral', notes: ['Bergamot', 'Grapefruit', 'Gardenia', 'White flowers', 'Musk'], aliases: ['212 for women', '212 woman', '212 women', '212 nyc'] },
+  { name: '212 VIP Rose', brand: 'Carolina Herrera', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Champagne', 'Gardenia', 'Rose', 'Peach', 'Benzoin', 'Musk'], aliases: ['212 vip women', '212 vip for women', '212 vip woman', '212 rose'] },
+  { name: 'Bad Boy Cobalt', brand: 'Carolina Herrera', audience: 'Men', concentration: 'Eau de Parfum', scentFamily: 'Aromatic Spicy', notes: ['Pepper', 'Bergamot', 'Lavender', 'Sage', 'Plum', 'Tonka bean'] },
+  { name: 'Lacoste Pour Homme', brand: 'Lacoste', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aromatic Fresh', notes: ['Bergamot', 'Lavender', 'Cedar', 'Sandalwood'], aliases: ['lacoste for men', 'lacoste homme', 'lacoste man'] },
+  { name: 'Lacoste Pour Femme', brand: 'Lacoste', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Red berries', 'Rose', 'Jasmine', 'Sandalwood', 'Musk'], aliases: ['lacoste for women', 'lacoste femme', 'lacoste woman'] },
+  { name: 'Yellow Diamond', brand: 'Versace', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Floral Fruity', notes: ['Pear', 'Bergamot', 'Freesia', 'Jasmine', 'Amber', 'Musk'], aliases: ['versace yellow diamond'] },
+  { name: 'Light Blue Eau Intense', brand: 'Dolce & Gabbana', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Citrus Floral', notes: ['Lemon', 'Granny smith apple', 'Jasmine', 'Amber', 'Musk'], aliases: ['light blue intense', 'light blue eau intense for women'] },
+  { name: 'Euphoria for Men', brand: 'Calvin Klein', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Spicy Woody', notes: ['Ginger', 'Pepper', 'Black basil', 'Cedar', 'Suede'], aliases: ['ck euphoria men', 'euphoria man', 'euphoria for men'] },
+  { name: 'Ralph', brand: 'Ralph Lauren', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Floral Fruity', notes: ['Pineapple', 'Orange', 'Freesia', 'Iris', 'Musk'], aliases: ['ralph lauren ralph', 'ralph woman', 'ralph for women'] },
 ];
 
 function norm(value: string) {
@@ -627,6 +641,17 @@ function prepareKey(value: string) {
     .replace(/\bck one\b/gi, ' calvin klein one ')
     .replace(/\bfragrance\b|\bperfume\b/gi, ' ')
     .replace(/^add\s+/i, ''));
+}
+
+function askedAudience(key: string): 'Men' | 'Women' | null {
+  const women = /\b(women|woman|femme)\b/.test(key) || /\bfor her\b/.test(key);
+  const men = /\bhomme\b/.test(key) || /\bfor him\b/.test(key) || (/\b(men|man)\b/.test(key) && !women);
+  if (women && men) return null;
+  return women ? 'Women' : men ? 'Men' : null;
+}
+
+function withoutAudience(key: string) {
+  return key.replace(/\b(for women|for woman|pour femme|for her|for men|for man|pour homme|for him|women|woman|femme|homme|men|man)\b/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 function editDistance(a: string, b: string) {
@@ -666,6 +691,23 @@ export function lookupFragrance(input: string): { fact: FragranceFact; size: str
           if (distance === 1) score = 80;
           else if (distance === 2 && candidate.length >= 10) score = 48;
         }
+        const asked = askedAudience(key);
+        const stripped = asked ? withoutAudience(key) : '';
+        const brandKey = norm(fact.brand);
+        const nameKey = norm(fact.name);
+        const full = norm(`${fact.brand} ${fact.name}`);
+        let lined = false;
+        if (asked && fact.audience === asked && stripped.length >= 4 && stripped !== brandKey) {
+          if (nameKey === stripped || full === stripped) { score = Math.max(score, 96); lined = true; }
+          else if (nameKey.startsWith(`${stripped} `) || (stripped.includes(' ') && full.startsWith(`${stripped} `))) { score = Math.max(score, 88); lined = true; }
+        }
+        if (asked && score > 0 && score < 100 && !lined) {
+          const core = withoutAudience(candidate);
+          const coreOk = core.length >= 2 && new RegExp(`\\b${core.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(key);
+          const brandOk = brandKey.length >= 3 && key.includes(brandKey);
+          if (!coreOk && !brandOk) score = 0;
+        }
+        if (asked && fact.audience !== 'Unisex' && fact.audience !== asked && score > 0 && score < 100) score = Math.min(score, 35);
         if (score > (best?.score ?? 0)) best = { fact, score };
       }
     }
