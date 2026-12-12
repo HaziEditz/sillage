@@ -519,6 +519,9 @@ const facts: FragranceFact[] = [
   { name: 'Seductive', brand: 'Guess', audience: 'Women', concentration: 'Eau de Toilette', scentFamily: 'Floral Fruity', notes: ['Bergamot', 'Pear', 'Amber', 'Musk'], aliases: ['guess seductive'] },
   { name: 'Sexy Amber', brand: 'Michael Kors', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Amber Floral', notes: ['Bergamot', 'Jasmine', 'Amber', 'Vanilla'] },
   { name: 'Coach', brand: 'Coach', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Pear', 'Gardenia', 'Suede'] },
+  { name: 'Coach Floral', brand: 'Coach', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral', notes: ['Pink pepper', 'Mandarin', 'Pear', 'Rose', 'Gardenia', 'Jasmine', 'Sandalwood', 'Musk'] },
+  { name: 'Coach Dreams', brand: 'Coach', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Fruity', notes: ['Quince', 'Pear', 'Mandarin', 'Gardenia', 'Orange blossom', 'Jasmine', 'Sandalwood', 'Musk'] },
+  { name: 'Coach Dreams Sunset', brand: 'Coach', audience: 'Women', concentration: 'Eau de Parfum', scentFamily: 'Floral Vanilla', notes: ['Bitter orange', 'Pear', 'Jasmine', 'Orange blossom', 'Sandalwood', 'Vanilla', 'Musk'] },
   { name: 'Coach For Men', brand: 'Coach', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Woody Fruity', notes: ['Pear', 'Cardamom', 'Suede', 'Amber'] },
   { name: 'Nautica Blue', brand: 'Nautica', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Aquatic Fresh', notes: ['Cucumber', 'Apple', 'Musk'], aliases: ['nautica blue'] },
   { name: 'Lacoste Essential', brand: 'Lacoste', audience: 'Men', concentration: 'Eau de Toilette', scentFamily: 'Fresh Aromatic', notes: ['Bergamot', 'Tomato leaf', 'Cedar', 'Vanilla'], aliases: ['lacoste essential'] },
@@ -657,6 +660,11 @@ function withoutAudience(key: string) {
   return key.replace(/\b(for women|for woman|pour femme|for her|for men|for man|pour homme|for him|women|woman|femme|homme|men|man)\b/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+function extraWords(key: string, candidate: string, brand: string) {
+  const skip = new Set(`${candidate} ${brand} for pour women woman femme her men man homme him the and`.split(' ').filter(Boolean));
+  return key.split(' ').filter((word) => word && !skip.has(word));
+}
+
 function editDistance(a: string, b: string) {
   if (Math.abs(a.length - b.length) > 2) return 3;
   const rows = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
@@ -693,7 +701,7 @@ export function lookupFragrance(input: string): { fact: FragranceFact; size: str
       for (const key of keys) {
         let score = 0;
         if (candidate === key) score = 100;
-        else if (key.includes(candidate) && candidate.length >= 4) score = 60 + candidate.length;
+        else if (key.includes(candidate) && candidate.length >= 4 && !extraWords(key, candidate, norm(fact.brand)).length) score = 60 + candidate.length;
         else if (candidate.includes(key) && key.length >= 5) score = 40 + key.length;
         else if (candidate.length >= 5) {
           const distance = editDistance(key, candidate);

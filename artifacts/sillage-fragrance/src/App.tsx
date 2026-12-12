@@ -1965,7 +1965,8 @@ function fragranceCode(brand: string, name: string, size: string) {
 function shopTitle(row: PreparedFragrance) {
   const concentration = shopConcentration(row.concentration).title;
   const size = row.sizes.length === 1 ? row.sizes[0].size : '';
-  return `${row.brand} ${row.name} ${concentration} ${size}`.replace(/\s+/g, ' ').trim();
+  const name = row.name.toLowerCase().startsWith(row.brand.toLowerCase()) ? row.name : `${row.brand} ${row.name}`;
+  return `${name} ${concentration} ${size}`.replace(/\s+/g, ' ').trim();
 }
 
 function sizeAmount(size: string) {
