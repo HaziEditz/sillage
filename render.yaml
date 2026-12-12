@@ -38,3 +38,9 @@ services:
         value: "true"
       - key: SHIPPING_FEE_MINOR
         value: "1500"
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_CHECKOUT_ENABLED
+        value: "true"

@@ -95,6 +95,7 @@ type PayPalCheckoutConfig = {
   discountThresholdMinor: number;
   discountPercent: number;
   checkoutEnabled: boolean;
+  stripeEnabled: boolean;
 };
 function deliveryForSubtotal(config: PayPalCheckoutConfig | undefined, subtotalMinor: number) {
   if (!config) return undefined;
@@ -1309,6 +1310,7 @@ async function loadPayPalCheckoutConfig(): Promise<PayPalCheckoutConfig> {
     discountThresholdMinor: payload.discountThresholdMinor,
     discountPercent: payload.discountPercent,
     checkoutEnabled: payload.checkoutEnabled,
+    stripeEnabled: 'stripeEnabled' in payload && payload.stripeEnabled === true,
   };
 }
 
@@ -1332,6 +1334,8 @@ function CheckoutPage({ cart }: {cart:CartApi}) {
   const [codeNote,setCodeNote]=useState('');
   const [applyingCode,setApplyingCode]=useState(false);
   const mutation=useCreatePayPalOrder();
+  const [stripePending,setStripePending]=useState(false);
+  const checkoutForm=useRef<HTMLFormElement>(null);
   const paymentConfigQuery=useQuery({queryKey:['paypal-checkout-config'],queryFn:loadPayPalCheckoutConfig});
   useEffect(() => { setQuote(null); setCodeNote(''); setCodeError(''); }, [cart.total, cart.count]);
   const change=(key:keyof typeof form,value:string)=>setForm((old)=>({...old,[key]:value}));
@@ -1354,6 +1358,33 @@ function CheckoutPage({ cart }: {cart:CartApi}) {
       setApplyingCode(false);
     }
   };
+  const startStripe=()=>{
+    setError('');
+    if (!checkoutForm.current?.reportValidity()) return;
+    if (!paymentConfigQuery.data?.stripeEnabled) {
+      setError('Card checkout is not ready. Please try again later.');
+      return;
+    }
+    const input:CheckoutInput={...form, requestId:crypto.randomUUID(), discountCode: quote?.discountCode ?? null, lines:cart.entries.map((item)=>({variantId:item.variantId,quantity:item.quantity}))};
+    setStripePending(true);
+    void fetch('/api/checkout/stripe/session', { method:'POST', headers:{'Content-Type':'application/json'}, credentials:'include', body: JSON.stringify(input) })
+      .then(async (response) => {
+        const body: unknown = await response.json().catch(() => null);
+        if (!response.ok) {
+          const message = body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : 'We couldn’t begin card checkout.';
+          throw new Error(message);
+        }
+        if (!body || typeof body !== 'object' || !('url' in body) || typeof body.url !== 'string' || !('orderId' in body) || typeof body.orderId !== 'number' || !('cancelToken' in body) || typeof body.cancelToken !== 'string') {
+          throw new Error('Card checkout did not return a payment link.');
+        }
+        sessionStorage.setItem('sillage-pending-stripe', JSON.stringify({ orderId: body.orderId, cancelToken: body.cancelToken }));
+        window.location.assign(body.url);
+      })
+      .catch((err: unknown) => {
+        setStripePending(false);
+        setError(err instanceof Error ? err.message : 'We couldn’t begin card checkout.');
+      });
+  };
   const submit=(event:FormEvent)=>{event.preventDefault();setError('');
     if (!paymentConfigQuery.data?.checkoutEnabled) {
       setError('PayPal checkout is not ready. Please try again later.');
@@ -1374,7 +1405,7 @@ function CheckoutPage({ cart }: {cart:CartApi}) {
   const codeDiscountMinor = quote?.codeDiscountMinor ?? 0;
   const orderTotal = shippingMinor === undefined ? undefined : cart.total - discountMinor - codeDiscountMinor + shippingMinor;
   return <main className="wrap"><div className="page-head"><span className="eyebrow">Almost yours</span><h1>Checkout</h1><p>Enter your delivery details to continue to secure PayPal checkout.</p></div>
-    <form className="checkout-grid" onSubmit={submit}><div className="checkout-form">
+    <form className="checkout-grid" ref={checkoutForm} onSubmit={submit}><div className="checkout-form">
       <section className="form-section"><h2>Contact</h2><div className="form-grid"><label className="wide">Email<input className="field" type="email" required value={form.email} onChange={(e)=>change('email',e.target.value)} data-testid="input-checkout-email"/></label><label className="wide">Recipient name<input className="field" required value={form.recipientName} onChange={(e)=>change('recipientName',e.target.value)} data-testid="input-recipient-name"/></label></div></section>
       <section className="form-section"><h2>Delivery address</h2><div className="form-grid"><label className="wide">Address<input className="field" required value={form.address1} onChange={(e)=>change('address1',e.target.value)} data-testid="input-address1"/></label><label className="wide">Apartment, suite, etc. <span style={{textTransform:'none'}}>(optional)</span><input className="field" value={form.address2} onChange={(e)=>change('address2',e.target.value)} data-testid="input-address2"/></label><label>City<input className="field" required value={form.city} onChange={(e)=>change('city',e.target.value)} data-testid="input-city"/></label><label>Region<input className="field" value={form.region} onChange={(e)=>change('region',e.target.value)} data-testid="input-region"/></label><label>Postcode<input className="field" required value={form.postcode} onChange={(e)=>change('postcode',e.target.value)} data-testid="input-postcode"/></label></div></section>
       <section className="form-section"><h2>Discount code</h2><div className="form-grid"><label className="wide">Code<input className="field" value={codeInput} onChange={(e)=>setCodeInput(e.target.value.toUpperCase())} placeholder="Enter a code" autoComplete="off" data-testid="input-discount-code"/></label></div><div className="admin-actions" style={{marginTop:12}}><button type="button" className="button button-outline button-small" disabled={applyingCode || !codeInput.trim()} onClick={()=>void applyCode()} data-testid="button-apply-discount">{applyingCode ? 'Checking…' : 'Apply code'}</button>{quote?.discountCode && <button type="button" className="button button-outline button-small" onClick={()=>{ setQuote(null); setCodeInput(''); setCodeNote(''); setCodeError(''); }}>Remove</button>}</div>{codeNote && <div className="notice" role="status">{codeNote}</div>}{codeError && <div className="notice error" role="alert">{codeError}</div>}</section>
@@ -1382,7 +1413,9 @@ function CheckoutPage({ cart }: {cart:CartApi}) {
       {paymentConfigQuery.isError && <div className="notice error" role="alert">{paymentConfigQuery.error.message}</div>}
       {!paymentConfigQuery.isError && paymentConfigQuery.data && !canCheckout && <div className="notice" role="status">{paymentConfigQuery.data.mode === 'live' ? 'Live checkout is disabled until the PayPal account, public HTTPS domain, shipping settings, and final store policies are ready.' : 'PayPal sandbox credentials are not configured yet.'}</div>}
       {paymentConfigQuery.data && <div className="sandbox-note"><ShieldCheck size={16}/><span><strong>{paymentConfigQuery.data.mode === 'live' ? 'PayPal live payments.' : 'PayPal sandbox checkout.'}</strong> {paymentConfigQuery.data.mode === 'live' ? 'Approved payments will be charged to the customer’s selected payment method.' : 'Sandbox transactions do not charge real money.'}</span></div>}
-      <button className="button" type="submit" disabled={mutation.isPending||paymentConfigQuery.isLoading||!canCheckout} data-testid="button-paypal-checkout">{mutation.isPending?<><LoaderCircle size={15}/> Preparing checkout</>:<>Continue with PayPal <ArrowRight size={14}/></>}</button>
+      <button className="button" type="submit" disabled={mutation.isPending||stripePending||paymentConfigQuery.isLoading||!canCheckout} data-testid="button-paypal-checkout">{mutation.isPending?<><LoaderCircle size={15}/> Preparing checkout</>:<>Continue with PayPal <ArrowRight size={14}/></>}</button>
+      {paymentConfigQuery.data?.stripeEnabled && <button className="button button-outline" type="button" disabled={stripePending||mutation.isPending} onClick={startStripe} data-testid="button-stripe-checkout">{stripePending?<><LoaderCircle size={15}/> Preparing checkout</>:<>Pay with card <ArrowRight size={14}/></>}</button>}
+      {paymentConfigQuery.data?.stripeEnabled && <p className="product-size">Card payments are taken by Stripe. The price already includes GST where it applies, and Stripe works out the tax from the New Zealand delivery address.</p>}
     </div><aside className="summary"><h2>Your order</h2>{cart.entries.map((line)=><div className="summary-row" key={line.variantId}><span>{line.product.name} · {line.variant.size} × {line.quantity}</span><span>{money(line.variant.priceMinor*line.quantity)}</span></div>)}<div className="summary-row"><span>Subtotal</span><span>{money(cart.total)}</span></div>{discountMinor > 0 && <div className="summary-row"><span>Automatic discount ({paymentConfigQuery.data?.discountPercent}%)</span><span>−{money(discountMinor)}</span></div>}{codeDiscountMinor > 0 && <div className="summary-row"><span>Code {quote?.discountCode}</span><span>−{money(codeDiscountMinor)}</span></div>}{quote?.freeShipping && <div className="summary-row"><span>Code {quote.discountCode}</span><span>Free delivery</span></div>}<div className="summary-row"><span>Shipping</span><span>{shippingMinor === undefined ? '—' : shippingMinor === 0 ? 'Free' : money(shippingMinor)}</span></div><div className="summary-row" style={{borderTop:'1px solid #d2cdc3',paddingTop:15,fontWeight:600}}><span>Total</span><span>{orderTotal === undefined ? '—' : money(orderTotal)}</span></div><p style={{fontSize:10,lineHeight:1.6,color:'#706d65'}}>Final prices are confirmed by the store at checkout.</p></aside></form>
   </main>;
 }
@@ -1394,16 +1427,32 @@ function ConfirmationPage({cart}:{cart:CartApi}) {
   const returnedCancelled = params.has('cancel') || params.has('cancelled') || params.get('useraction') === 'cancel';
   const pending=useMemo(()=>{try{return JSON.parse(sessionStorage.getItem('sillage-pending-paypal')||'null') as {orderId:number;paypalOrderId:string}|null;}catch{return null;}},[]);
   const token=params.get('token');
+  const stripeSessionId=params.get('session_id');
   const capture=useCapturePayPalOrder();
   const [confirmed,setConfirmed]=useState<Order|null>(null);
   const [captureError,setCaptureError]=useState('');
   useEffect(()=>{
-    if(returnedCancelled || !token || !pending || capture.isPending || confirmed) return;
+    if (returnedCancelled || !stripeSessionId || confirmed) return;
+    let cancelled = false;
+    void fetch('/api/checkout/stripe/confirm', { method:'POST', headers:{'Content-Type':'application/json'}, credentials:'include', body: JSON.stringify({ sessionId: stripeSessionId }) })
+      .then(async (response) => {
+        const body: unknown = await response.json().catch(() => null);
+        if (!response.ok) throw new Error('unconfirmed');
+        if (cancelled) return;
+        setConfirmed(body as Order);
+        sessionStorage.removeItem('sillage-pending-stripe');
+        cart.clear();
+      })
+      .catch(() => { if (!cancelled) setCaptureError('Stripe returned to Arvessó Fragrances, but the payment is not confirmed yet. Please contact us before trying to pay again.'); });
+    return () => { cancelled = true; };
+  },[stripeSessionId, returnedCancelled]);
+  useEffect(()=>{
+    if(returnedCancelled || stripeSessionId || !token || !pending || capture.isPending || confirmed) return;
     capture.mutate({data:{orderId:pending.orderId,paypalOrderId:token}},{onSuccess:(order)=>{setConfirmed(order);sessionStorage.removeItem('sillage-pending-paypal');cart.clear();queryClient.invalidateQueries({queryKey:getGetAdminOrdersQueryKey()});},onError:()=>setCaptureError('PayPal returned to Arvessó Fragrances, but we could not confirm the capture. Please contact us before trying to pay again.')});
   },[token,pending,returnedCancelled]);
   const openId=confirmed?.orderNumber || confirmed?.id?.toString() || id;
   if (returnedCancelled) return <main className="wrap"><div className="page-head"><span className="eyebrow">PayPal checkout</span><h1>Checkout cancelled</h1><p>Your approval was cancelled. We’ll release the reserved stock securely.</p></div><PayPalCancellationReturn cart={cart}/></main>;
-  return <main className="wrap"><div className="page-head"><span className="eyebrow">Order update</span><h1>{confirmed?'Thank you.':capture.isPending?'Confirming your order.':'Your order is awaiting confirmation.'}</h1><p>{confirmed?'Your PayPal capture has been confirmed by the store. We’ll send the order details to your email.':capture.isPending?'We are verifying the payment with PayPal. Please keep this page open.':'We have not yet confirmed a payment for this order.'}</p></div>
+  return <main className="wrap"><div className="page-head"><span className="eyebrow">Order update</span><h1>{confirmed?'Thank you.':capture.isPending?'Confirming your order.':'Your order is awaiting confirmation.'}</h1><p>{confirmed?(stripeSessionId?'Your card payment has been confirmed by the store. We’ll send the order details to your email.':'Your PayPal capture has been confirmed by the store. We’ll send the order details to your email.'):stripeSessionId?'We are verifying the card payment with Stripe. Please keep this page open.':capture.isPending?'We are verifying the payment with PayPal. Please keep this page open.':'We have not yet confirmed a payment for this order.'}</p></div>
     {capture.isPending && <div className="notice"><LoaderCircle size={15}/> Verifying payment with PayPal…</div>}
     {captureError && <div className="notice error" role="alert">{captureError}</div>}
     {confirmed && <div className="notice success"><Check size={15}/> Payment confirmed · Order {openId} · {money(confirmed.totalMinor,confirmed.currency)}</div>}
@@ -1423,6 +1472,34 @@ function PayPalCancellationReturn({cart}:{cart:CartApi}) {
     try { return JSON.parse(sessionStorage.getItem('sillage-pending-paypal')||'null') as {orderId:number;paypalOrderId:string;cancelToken:string}|null; }
     catch { return null; }
   },[]);
+  const stripePending=useMemo(()=>{
+    try { return JSON.parse(sessionStorage.getItem('sillage-pending-stripe')||'null') as {orderId:number;cancelToken:string}|null; }
+    catch { return null; }
+  },[]);
+  const [stripeResult,setStripeResult]=useState<Order|null>(null);
+  const [stripeError,setStripeError]=useState('');
+  const stripeStarted=useRef(false);
+  useEffect(()=>{
+    if (!stripePending || stripeStarted.current) return;
+    stripeStarted.current = true;
+    void fetch('/api/checkout/stripe/cancel', { method:'POST', headers:{'Content-Type':'application/json'}, credentials:'include', body: JSON.stringify(stripePending) })
+      .then(async (response) => {
+        const body: unknown = await response.json().catch(() => null);
+        if (!response.ok) throw new Error('Could not release the reserved stock yet.');
+        setStripeResult(body as Order);
+        sessionStorage.removeItem('sillage-pending-stripe');
+      })
+      .catch((err: unknown) => {
+        stripeStarted.current = false;
+        setStripeError(err instanceof Error ? err.message : 'Could not release the reserved stock yet.');
+      });
+  },[stripePending]);
+  if (stripePending || stripeResult) return <>
+    <div className={stripeError ? 'notice error' : stripeResult ? 'notice success' : 'notice'} role={stripeError ? 'alert' : 'status'}>
+      {stripeResult ? <><Check size={15}/> Cancellation confirmed. Reserved stock has been released. Order {stripeResult.orderNumber} remains {stripeResult.status}.</> : stripeError ? stripeError : <><LoaderCircle size={15}/> Confirming cancellation and releasing reserved stock…</>}
+    </div>
+    {stripeResult && <Link href="/shop" className="button">Return to fragrance</Link>}
+  </>;
   const cancel=()=>{
     if(!pending || cancelOrder.isPending || result || startedRef.current) return;
     startedRef.current=true;
@@ -1675,7 +1752,7 @@ function OrderTable({orders}:{orders:Order[]}) {
   return <>
     <div className="catalog-tools"><label style={{position:'relative',flex:1}}><Search size={15} style={{position:'absolute',left:13,top:14,color:'#77736b'}}/><input className="field" style={{paddingLeft:38}} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, fragrance or order" aria-label="Search orders" data-testid="input-search-orders"/></label>
       <select className="select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by order status"><option value="">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="cancelled">Cancelled</option><option value="refunded">Refunded</option></select>
-      <select className="select" value={payment} onChange={(e) => setPayment(e.target.value)} aria-label="Filter by payment"><option value="">Cash and PayPal</option><option value="cash">Cash</option><option value="paypal">PayPal</option></select>
+      <select className="select" value={payment} onChange={(e) => setPayment(e.target.value)} aria-label="Filter by payment"><option value="">All payments</option><option value="cash">Cash</option><option value="paypal">PayPal</option><option value="stripe">Card</option></select>
       <select className="select" value={sending} onChange={(e) => setSending(e.target.value)} aria-label="Filter by delivery"><option value="">Any delivery</option><option value="to_send">To send</option><option value="sent">Sent</option><option value="collected">Collected</option></select>
     </div>
     {shown.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Order</th><th>Customer</th><th>What they ordered</th><th>How</th><th>Status</th><th>Total</th></tr></thead><tbody>{shown.map((order)=><tr key={order.id} className={selected===order.id?'selected':''}><td><button type="button" className="text-link" onClick={() => setSelected(selected===order.id?null:order.id)} data-testid={`button-order-${order.id}`}>{order.orderNumber}</button><div className="product-size">{new Date(order.createdAt).toLocaleDateString('en-NZ')}</div></td><td><strong>{order.recipientName}</strong>{order.email && <div className="product-size">{order.email}</div>}</td><td>{order.items.map((item) => `${item.name} · ${item.size} × ${item.quantity}`).join(', ') || '—'}</td><td>{orderHow(order)}</td><td><span className="status-pill">{order.status}</span></td><td>{money(order.totalMinor,order.currency)}{order.discountMinor ? <div className="product-size">−{money(order.discountMinor, order.currency)}</div> : null}</td></tr>)}</tbody></table></div> : <div className="empty-state"><h2>Nothing matches</h2><p>Try another name, fragrance, or filter.</p></div>}

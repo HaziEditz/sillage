@@ -94,6 +94,9 @@ export const ordersTable = pgTable(
     paypalOrderId: text("paypal_order_id"),
     paypalApprovalUrl: text("paypal_approval_url"),
     paypalCaptureId: text("paypal_capture_id"),
+    stripeCheckoutSessionId: text("stripe_checkout_session_id"),
+    stripePaymentIntentId: text("stripe_payment_intent_id"),
+    taxMinor: integer("tax_minor").notNull().default(0),
     cancelTokenHash: text("cancel_token_hash").notNull(),
     requestId: text("request_id").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -107,6 +110,9 @@ export const ordersTable = pgTable(
     uniqueIndex("fragrance_orders_paypal_order_idx").on(table.paypalOrderId),
     uniqueIndex("fragrance_orders_paypal_capture_idx").on(
       table.paypalCaptureId,
+    ),
+    uniqueIndex("fragrance_orders_stripe_session_idx").on(
+      table.stripeCheckoutSessionId,
     ),
     index("fragrance_orders_status_created_idx").on(table.status, table.createdAt),
   ],

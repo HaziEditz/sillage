@@ -7,6 +7,7 @@ import { clerkMiddleware } from "@clerk/express";
 import { publishableKeyFromHost } from "@clerk/shared/keys";
 import pinoHttp from "pino-http";
 import router from "./routes";
+import { stripeWebhook } from "./routes/store";
 import { logger } from "./lib/logger";
 import {
   CLERK_PROXY_PATH,
@@ -46,6 +47,7 @@ app.use(
     ),
   })),
 );
+app.use("/api/checkout/stripe/webhook", express.raw({ type: "application/json" }), stripeWebhook);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

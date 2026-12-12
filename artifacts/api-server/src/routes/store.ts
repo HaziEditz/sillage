@@ -4,8 +4,16 @@ import {
   randomUUID,
   timingSafeEqual,
 } from "node:crypto";
-import { Router, type IRouter, type Request } from "express";
+import { Router, type IRouter, type Request, type Response } from "express";
 import { sendStoreMail } from "../lib/mail";
+import {
+  createStripeCheckoutSession,
+  createStripeCoupon,
+  retrieveStripeCheckoutSession,
+  stripeKeyMode,
+  verifyStripeWebhook,
+  type StripeCheckoutSession,
+} from "../lib/stripe";
 import { clerkClient, getAuth } from "@clerk/express";
 import {
   and,
@@ -351,6 +359,18 @@ function liveCheckoutReady(req: Request) {
   return Boolean(configuredPublicUrl() ?? requestPublicUrl(req));
 }
 
+function stripeCheckoutEnabled(req: Request) {
+  try {
+    const mode = stripeKeyMode();
+    if (mode === "test") return true;
+    if (process.env.STRIPE_CHECKOUT_ENABLED !== "true") return false;
+    if (process.env.STORE_POLICIES_FINAL !== "true") return false;
+    return Boolean(configuredPublicUrl() ?? requestPublicUrl(req));
+  } catch {
+    return false;
+  }
+}
+
 function paypalModeForOrder(order: OrderRow): PayPalMode {
   if (!order.paypalApprovalUrl) {
     throw new Error("PayPal approval URL is missing for this order.");
@@ -489,6 +509,151 @@ async function releaseReservation(orderId: number, finalStatus: "failed" | "canc
       .set({ status: finalStatus })
       .where(eq(ordersTable.id, orderId));
   });
+}
+
+type CheckoutDraft = {
+  requestId: string;
+  email: string;
+  recipientName: string;
+  address1: string;
+  address2?: string | null;
+  city: string;
+  region?: string | null;
+  postcode: string;
+  discountCode?: string | null;
+  lines: { variantId: number; quantity: number }[];
+};
+
+async function reserveCheckoutOrder(
+  req: Request,
+  input: CheckoutDraft,
+  shippingMinor: number,
+  freeThresholdMinor: number,
+  live: boolean,
+  paymentMethod: "paypal" | "stripe",
+) {
+  const cancelToken = cancelTokenFor(input.requestId);
+  const cancelTokenHash = createHash("sha256").update(cancelToken).digest("hex");
+  const quantities = new Map<number, number>();
+  for (const line of input.lines) {
+    quantities.set(line.variantId, (quantities.get(line.variantId) ?? 0) + line.quantity);
+  }
+  const pendingOrder = await db.transaction(async (tx) => {
+    const ids = [...quantities.keys()];
+    const variants = await tx
+      .select()
+      .from(productVariantsTable)
+      .where(inArray(productVariantsTable.id, ids));
+    if (variants.length !== ids.length) throw new Error("One or more variants no longer exist.");
+    const productIds = [...new Set(variants.map((variant) => variant.productId))];
+    const products = await tx
+      .select()
+      .from(productsTable)
+      .where(and(inArray(productsTable.id, productIds), eq(productsTable.status, "published")));
+    if (products.length !== productIds.length) {
+      throw new Error("One or more fragrances are no longer available.");
+    }
+    const productById = new Map(products.map((product) => [product.id, product]));
+    const variantById = new Map(variants.map((variant) => [variant.id, variant]));
+    if (
+      live &&
+      [...quantities.keys()].some((variantId) => {
+        const variant = variantById.get(variantId);
+        const product = variant && productById.get(variant.productId);
+        return variant?.sku.startsWith("ARV-TEST-") || product?.name.toUpperCase().includes("TEST ONLY");
+      })
+    ) {
+      throw new Error("Test-only fragrances cannot be purchased through live checkout.");
+    }
+    let subtotalMinor = 0;
+    for (const [variantId, quantity] of quantities) {
+      const variant = variantById.get(variantId);
+      if (!variant || quantity > 10 || variant.stock < quantity) {
+        throw new Error("One or more fragrance sizes are out of stock.");
+      }
+      subtotalMinor += variant.priceMinor * quantity;
+    }
+    const normalizedCode = normalizeDiscountCode(input.discountCode);
+    let offer: ReturnType<typeof discountOfferFromRow> = null;
+    let appliedCode: string | null = null;
+    if (normalizedCode) {
+      const [codeRow] = await tx
+        .select()
+        .from(discountCodesTable)
+        .where(eq(discountCodesTable.code, normalizedCode))
+        .for("update");
+      if (!codeRow || !codeRow.active) throw new Error("That discount code is not valid.");
+      if (codeRow.usageLimit !== null && codeRow.usedCount >= codeRow.usageLimit) {
+        throw new Error("That discount code has been fully used.");
+      }
+      if (subtotalMinor < codeRow.minSubtotalMinor) {
+        throw new Error(`This code needs a fragrance subtotal of at least $${money(codeRow.minSubtotalMinor)}.`);
+      }
+      offer = discountOfferFromRow(codeRow);
+      if (!offer) throw new Error("That discount code is not valid.");
+      await tx
+        .update(discountCodesTable)
+        .set({ usedCount: sql`${discountCodesTable.usedCount} + 1` })
+        .where(eq(discountCodesTable.id, codeRow.id));
+      appliedCode = codeRow.code;
+    }
+    const quote = quoteCheckout(subtotalMinor, shippingMinor, offer, freeThresholdMinor);
+    const discountMinor = quote.automaticDiscountMinor + quote.codeDiscountMinor;
+    const orderNumber = `SF-${Date.now().toString(36).toUpperCase()}-${randomUUID().slice(0, 4).toUpperCase()}`;
+    const [order] = await tx
+      .insert(ordersTable)
+      .values({
+        orderNumber,
+        clerkUserId: getAuth(req).userId ?? null,
+        email: input.email.toLowerCase(),
+        recipientName: input.recipientName,
+        address1: input.address1,
+        address2: input.address2 ?? null,
+        city: input.city,
+        region: input.region ?? null,
+        postcode: input.postcode,
+        subtotalMinor,
+        discountMinor,
+        discountCode: appliedCode,
+        shippingMinor: quote.shippingMinor,
+        totalMinor: quote.totalMinor,
+        currency: NZD,
+        status: "pending",
+        paymentMethod,
+        cancelTokenHash,
+        requestId: input.requestId,
+      })
+      .returning();
+    for (const [variantId, quantity] of quantities) {
+      const [reserved] = await tx
+        .update(productVariantsTable)
+        .set({ stock: sql`${productVariantsTable.stock} - ${quantity}` })
+        .where(and(eq(productVariantsTable.id, variantId), gte(productVariantsTable.stock, quantity)))
+        .returning();
+      if (!reserved) throw new Error("Stock changed during checkout. Please retry.");
+      const variant = variantById.get(variantId)!;
+      const product = productById.get(variant.productId)!;
+      await tx.insert(orderItemsTable).values({
+        orderId: order.id,
+        variantId,
+        productName: product.name,
+        brand: product.brand,
+        variantSize: variant.size,
+        sku: variant.sku,
+        quantity,
+        unitPriceMinor: variant.priceMinor,
+        unitCostMinor: variant.costMinor,
+      });
+      await tx.insert(inventoryMovementsTable).values({
+        variantId,
+        delta: -quantity,
+        reason: `Reserved for order ${order.orderNumber}`,
+        orderId: order.id,
+      });
+    }
+    return { order, totalMinor: quote.totalMinor, cancelToken };
+  });
+  return pendingOrder;
 }
 
 function normalizeDiscountCode(value: unknown) {
@@ -733,6 +898,7 @@ router.get("/checkout/config", async (req, res): Promise<void> => {
       discountThresholdMinor: DISCOUNT_THRESHOLD_MINOR,
       discountPercent: DISCOUNT_PERCENT,
       checkoutEnabled: credentialsConfigured && liveReady,
+      stripeEnabled: stripeCheckoutEnabled(req),
     });
   } catch (error) {
     req.log.error({ error }, "PayPal checkout configuration is invalid");
@@ -2173,143 +2339,16 @@ router.post("/checkout/paypal/order", async (req, res): Promise<void> => {
     return;
   }
 
-  const cancelToken = cancelTokenFor(input.requestId);
-  const cancelTokenHash = createHash("sha256").update(cancelToken).digest("hex");
-  const quantities = new Map<number, number>();
-  for (const line of input.lines) {
-    quantities.set(line.variantId, (quantities.get(line.variantId) ?? 0) + line.quantity);
-  }
-  let pendingOrder: { order: OrderRow; totalMinor: number };
+  let pendingOrder: { order: OrderRow; totalMinor: number; cancelToken: string };
   try {
-    pendingOrder = await db.transaction(async (tx) => {
-      const ids = [...quantities.keys()];
-      const variants = await tx
-        .select()
-        .from(productVariantsTable)
-        .where(inArray(productVariantsTable.id, ids));
-      if (variants.length !== ids.length) throw new Error("One or more variants no longer exist.");
-      const productIds = [...new Set(variants.map((variant) => variant.productId))];
-      const products = await tx
-        .select()
-        .from(productsTable)
-        .where(
-          and(
-            inArray(productsTable.id, productIds),
-            eq(productsTable.status, "published"),
-          ),
-        );
-      if (products.length !== productIds.length) {
-        throw new Error("One or more fragrances are no longer available.");
-      }
-      const productById = new Map(products.map((product) => [product.id, product]));
-      const variantById = new Map(variants.map((variant) => [variant.id, variant]));
-      if (
-        mode === "live" &&
-        [...quantities.keys()].some((variantId) => {
-          const variant = variantById.get(variantId);
-          const product = variant && productById.get(variant.productId);
-          return (
-            variant?.sku.startsWith("ARV-TEST-") ||
-            product?.name.toUpperCase().includes("TEST ONLY")
-          );
-        })
-      ) {
-        throw new Error("Test-only fragrances cannot be purchased through live checkout.");
-      }
-      let subtotalMinor = 0;
-      for (const [variantId, quantity] of quantities) {
-        const variant = variantById.get(variantId);
-        if (!variant || quantity > 10 || variant.stock < quantity) {
-          throw new Error("One or more fragrance sizes are out of stock.");
-        }
-        subtotalMinor += variant.priceMinor * quantity;
-      }
-      const normalizedCode = normalizeDiscountCode(input.discountCode);
-      let offer: ReturnType<typeof discountOfferFromRow> = null;
-      let appliedCode: string | null = null;
-      if (normalizedCode) {
-        const [codeRow] = await tx
-          .select()
-          .from(discountCodesTable)
-          .where(eq(discountCodesTable.code, normalizedCode))
-          .for("update");
-        if (!codeRow || !codeRow.active) throw new Error("That discount code is not valid.");
-        if (codeRow.usageLimit !== null && codeRow.usedCount >= codeRow.usageLimit) {
-          throw new Error("That discount code has been fully used.");
-        }
-        if (subtotalMinor < codeRow.minSubtotalMinor) {
-          throw new Error(`This code needs a fragrance subtotal of at least $${money(codeRow.minSubtotalMinor)}.`);
-        }
-        offer = discountOfferFromRow(codeRow);
-        if (!offer) throw new Error("That discount code is not valid.");
-        await tx
-          .update(discountCodesTable)
-          .set({ usedCount: sql`${discountCodesTable.usedCount} + 1` })
-          .where(eq(discountCodesTable.id, codeRow.id));
-        appliedCode = codeRow.code;
-      }
-      const quote = quoteCheckout(subtotalMinor, shippingMinor, offer, freeThresholdMinor);
-      const discountMinor = quote.automaticDiscountMinor + quote.codeDiscountMinor;
-      const chargedShippingMinor = quote.shippingMinor;
-      const totalMinor = quote.totalMinor;
-      const orderNumber = `SF-${Date.now().toString(36).toUpperCase()}-${randomUUID().slice(0, 4).toUpperCase()}`;
-      const [order] = await tx
-        .insert(ordersTable)
-        .values({
-          orderNumber,
-          clerkUserId: getAuth(req).userId ?? null,
-          email: input.email.toLowerCase(),
-          recipientName: input.recipientName,
-          address1: input.address1,
-          address2: input.address2 ?? null,
-          city: input.city,
-          region: input.region ?? null,
-          postcode: input.postcode,
-          subtotalMinor,
-          discountMinor,
-          discountCode: appliedCode,
-          shippingMinor: chargedShippingMinor,
-          totalMinor,
-          currency: NZD,
-          status: "pending",
-          cancelTokenHash,
-          requestId: input.requestId,
-        })
-        .returning();
-      for (const [variantId, quantity] of quantities) {
-        const [reserved] = await tx
-          .update(productVariantsTable)
-          .set({ stock: sql`${productVariantsTable.stock} - ${quantity}` })
-          .where(
-            and(
-              eq(productVariantsTable.id, variantId),
-              gte(productVariantsTable.stock, quantity),
-            ),
-          )
-          .returning();
-        if (!reserved) throw new Error("Stock changed during checkout. Please retry.");
-        const variant = variantById.get(variantId)!;
-        const product = productById.get(variant.productId)!;
-        await tx.insert(orderItemsTable).values({
-          orderId: order.id,
-          variantId,
-          productName: product.name,
-          brand: product.brand,
-          variantSize: variant.size,
-          sku: variant.sku,
-          quantity,
-          unitPriceMinor: variant.priceMinor,
-          unitCostMinor: variant.costMinor,
-        });
-        await tx.insert(inventoryMovementsTable).values({
-          variantId,
-          delta: -quantity,
-          reason: `Reserved for order ${order.orderNumber}`,
-          orderId: order.id,
-        });
-      }
-      return { order, totalMinor };
-    });
+    pendingOrder = await reserveCheckoutOrder(
+      req,
+      input,
+      shippingMinor,
+      freeThresholdMinor,
+      mode === "live",
+      "paypal",
+    );
   } catch (error) {
     req.log.warn({ error }, "Checkout rejected");
     res.status(400).json({
@@ -2365,7 +2404,7 @@ router.post("/checkout/paypal/order", async (req, res): Promise<void> => {
         orderId: pendingOrder.order.id,
         paypalOrderId: paypalOrder.id,
         approvalUrl,
-        cancelToken,
+        cancelToken: pendingOrder.cancelToken,
         currency: NZD,
         totalMinor: pendingOrder.totalMinor,
       }),
@@ -2376,6 +2415,311 @@ router.post("/checkout/paypal/order", async (req, res): Promise<void> => {
     res.status(503).json({ error: "Could not start PayPal checkout. Reserved stock was released." });
   }
 });
+
+function paymentIntentId(session: StripeCheckoutSession) {
+  if (!session.payment_intent) return null;
+  return typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent.id;
+}
+
+function stripeSessionMatches(session: StripeCheckoutSession, order: OrderRow) {
+  return (
+    session.metadata?.orderId === String(order.id) &&
+    session.client_reference_id === order.orderNumber &&
+    session.currency?.toUpperCase() === order.currency &&
+    session.amount_total === order.totalMinor
+  );
+}
+
+async function orderForStripeSession(session: StripeCheckoutSession) {
+  const [bySession] = await db
+    .select()
+    .from(ordersTable)
+    .where(eq(ordersTable.stripeCheckoutSessionId, session.id))
+    .limit(1);
+  if (bySession) return bySession;
+  const orderId = Number(session.metadata?.orderId);
+  if (!Number.isInteger(orderId)) return undefined;
+  const [byId] = await db.select().from(ordersTable).where(eq(ordersTable.id, orderId)).limit(1);
+  return byId;
+}
+
+async function markStripeOrderPaid(req: Request, order: OrderRow, session: StripeCheckoutSession) {
+  if (session.payment_status !== "paid" || !stripeSessionMatches(session, order)) return null;
+  const [updated] = await db
+    .update(ordersTable)
+    .set({
+      status: "paid",
+      paidAt: new Date(),
+      stripeCheckoutSessionId: session.id,
+      stripePaymentIntentId: paymentIntentId(session),
+      taxMinor: session.total_details?.amount_tax ?? 0,
+    })
+    .where(and(eq(ordersTable.id, order.id), eq(ordersTable.status, "pending")))
+    .returning();
+  if (!updated) {
+    const [current] = await db.select().from(ordersTable).where(eq(ordersTable.id, order.id)).limit(1);
+    return current?.status === "paid" ? current : null;
+  }
+  try {
+    const lines = await db.select().from(orderItemsTable).where(eq(orderItemsTable.orderId, updated.id));
+    await deliverLetter(req, confirmationLetter(updated, lines));
+  } catch {
+    // The paid state is already stored. A missed email can be sent again from the studio.
+  }
+  return updated;
+}
+
+router.post("/checkout/stripe/session", async (req, res): Promise<void> => {
+  await syncSampleVariants();
+  const parsed = CreatePayPalOrderBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  let mode: ReturnType<typeof stripeKeyMode>;
+  let shippingMinor: number;
+  let freeThresholdMinor: number;
+  let baseUrl: string;
+  try {
+    mode = stripeKeyMode();
+    if (!stripeCheckoutEnabled(req)) {
+      throw new Error("Card checkout is not enabled yet.");
+    }
+    const delivery = await deliverySettings();
+    shippingMinor = delivery.shippingFeeMinor;
+    freeThresholdMinor = delivery.freeShippingThresholdMinor;
+    baseUrl = publicBaseUrl(req, mode === "live" ? "live" : "sandbox");
+  } catch (error) {
+    req.log.warn({ error }, "Stripe checkout is not ready");
+    res.status(503).json({
+      error: error instanceof Error ? error.message : "Card checkout is not configured.",
+    });
+    return;
+  }
+  const input = parsed.data;
+  const [existing] = await db
+    .select()
+    .from(ordersTable)
+    .where(eq(ordersTable.requestId, input.requestId))
+    .limit(1);
+  if (existing?.stripeCheckoutSessionId) {
+    const session = await retrieveStripeCheckoutSession(existing.stripeCheckoutSessionId);
+    if (session.url && session.status === "open") {
+      res.status(201).json({
+        orderId: existing.id,
+        url: session.url,
+        cancelToken: cancelTokenFor(existing.requestId),
+        currency: existing.currency,
+        totalMinor: existing.totalMinor,
+      });
+      return;
+    }
+  }
+  if (existing) {
+    res.status(409).json({ error: "Checkout is already being prepared. Please retry shortly." });
+    return;
+  }
+  let pendingOrder: { order: OrderRow; totalMinor: number; cancelToken: string };
+  try {
+    pendingOrder = await reserveCheckoutOrder(req, input, shippingMinor, freeThresholdMinor, mode === "live", "stripe");
+  } catch (error) {
+    req.log.warn({ error }, "Stripe checkout rejected");
+    res.status(400).json({
+      error: error instanceof Error ? error.message : "Could not prepare checkout.",
+    });
+    return;
+  }
+  try {
+    const lines = await db
+      .select()
+      .from(orderItemsTable)
+      .where(eq(orderItemsTable.orderId, pendingOrder.order.id));
+    let couponId: string | undefined;
+    if (pendingOrder.order.discountMinor > 0) {
+      const coupon = await createStripeCoupon(
+        {
+          amount_off: pendingOrder.order.discountMinor,
+          currency: "nzd",
+          duration: "once",
+          max_redemptions: 1,
+          name: `Order ${pendingOrder.order.orderNumber}`,
+        },
+        `${input.requestId}:coupon`,
+      );
+      couponId = coupon.id;
+    }
+    const session = await createStripeCheckoutSession(
+      {
+        mode: "payment",
+        ui_mode: "hosted_page",
+        customer_email: pendingOrder.order.email,
+        client_reference_id: pendingOrder.order.orderNumber,
+        success_url: `${baseUrl}/order-confirmation/${pendingOrder.order.id}?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${baseUrl}/checkout?cancelled=${pendingOrder.order.id}&provider=stripe`,
+        automatic_tax: { enabled: true },
+        billing_address_collection: "auto",
+        shipping_address_collection: { allowed_countries: ["NZ"] },
+        metadata: {
+          orderId: String(pendingOrder.order.id),
+          orderNumber: pendingOrder.order.orderNumber,
+        },
+        payment_intent_data: {
+          description: `Arvessó Fragrances ${pendingOrder.order.orderNumber}`,
+          metadata: {
+            orderId: String(pendingOrder.order.id),
+            orderNumber: pendingOrder.order.orderNumber,
+          },
+        },
+        line_items: lines.map((line) => ({
+          quantity: line.quantity,
+          price_data: {
+            currency: "nzd",
+            unit_amount: line.unitPriceMinor,
+            tax_behavior: "inclusive",
+            product_data: {
+              name: `${line.brand} ${line.productName} ${line.variantSize}`,
+              tax_code: "txcd_99999999",
+            },
+          },
+        })),
+        shipping_options: [
+          {
+            shipping_rate_data: {
+              type: "fixed_amount",
+              display_name: pendingOrder.order.shippingMinor === 0 ? "Free delivery" : "Delivery",
+              tax_behavior: "inclusive",
+              tax_code: "txcd_92010001",
+              fixed_amount: { amount: pendingOrder.order.shippingMinor, currency: "nzd" },
+            },
+          },
+        ],
+        ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
+      },
+      input.requestId,
+    );
+    if (!session.id || !session.url) throw new Error("Stripe did not return a checkout link.");
+    await db
+      .update(ordersTable)
+      .set({ stripeCheckoutSessionId: session.id })
+      .where(eq(ordersTable.id, pendingOrder.order.id));
+    res.status(201).json({
+      orderId: pendingOrder.order.id,
+      url: session.url,
+      cancelToken: pendingOrder.cancelToken,
+      currency: NZD,
+      totalMinor: pendingOrder.totalMinor,
+    });
+  } catch (error) {
+    req.log.error({ error, orderId: pendingOrder.order.id }, "Stripe Checkout creation failed");
+    await releaseReservation(pendingOrder.order.id, "failed");
+    res.status(503).json({
+      error: error instanceof Error ? error.message : "Could not start card checkout. Reserved stock was released.",
+    });
+  }
+});
+
+router.post("/checkout/stripe/confirm", async (req, res): Promise<void> => {
+  const sessionId = typeof req.body?.sessionId === "string" ? req.body.sessionId : "";
+  if (!sessionId.startsWith("cs_")) {
+    res.status(400).json({ error: "Stripe checkout session is missing." });
+    return;
+  }
+  try {
+    const session = await retrieveStripeCheckoutSession(sessionId);
+    const order = await orderForStripeSession(session);
+    if (!order || order.stripeCheckoutSessionId !== session.id) {
+      res.status(404).json({ error: "Pending card order not found." });
+      return;
+    }
+    if (order.status === "paid") {
+      res.json(CapturePayPalOrderResponse.parse(toOrder(order)));
+      return;
+    }
+    const paid = await markStripeOrderPaid(req, order, session);
+    if (!paid) {
+      res.status(409).json({ error: "Card payment is not confirmed yet." });
+      return;
+    }
+    res.json(CapturePayPalOrderResponse.parse(toOrder(paid)));
+  } catch (error) {
+    req.log.error({ error }, "Stripe confirmation failed");
+    res.status(503).json({ error: "Card payment could not be confirmed." });
+  }
+});
+
+router.post("/checkout/stripe/cancel", async (req, res): Promise<void> => {
+  const parsed = CancelPayPalOrderBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const [order] = await db.select().from(ordersTable).where(eq(ordersTable.id, parsed.data.orderId)).limit(1);
+  if (!order || order.status !== "pending" || order.paymentMethod !== "stripe") {
+    res.status(404).json({ error: "Pending order not found." });
+    return;
+  }
+  const tokenHash = createHash("sha256").update(parsed.data.cancelToken).digest("hex");
+  const expected = Buffer.from(order.cancelTokenHash);
+  const supplied = Buffer.from(tokenHash);
+  if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
+    res.status(404).json({ error: "Pending order not found." });
+    return;
+  }
+  if (order.stripeCheckoutSessionId) {
+    const session = await retrieveStripeCheckoutSession(order.stripeCheckoutSessionId);
+    if (session.payment_status === "paid") {
+      res.status(409).json({ error: "This payment is already complete." });
+      return;
+    }
+  }
+  await releaseReservation(order.id, "cancelled");
+  const [updated] = await db.select().from(ordersTable).where(eq(ordersTable.id, order.id)).limit(1);
+  res.json(CancelPayPalOrderResponse.parse(toOrder(updated ?? order)));
+});
+
+export async function stripeWebhook(req: Request, res: Response): Promise<void> {
+  const raw = Buffer.isBuffer(req.body) ? req.body : null;
+  if (!raw) {
+    res.status(400).json({ error: "Stripe webhook body was not raw." });
+    return;
+  }
+  let event: ReturnType<typeof verifyStripeWebhook>;
+  try {
+    event = verifyStripeWebhook(raw, req.header("stripe-signature"));
+  } catch (error) {
+    req.log.warn({ error }, "Stripe webhook rejected");
+    res.status(400).json({ error: "Stripe webhook could not be verified." });
+    return;
+  }
+  try {
+    const session = event.data.object;
+    if (event.type === "checkout.session.expired") {
+      const order = await orderForStripeSession(session);
+      if (order?.status === "pending") await releaseReservation(order.id, "cancelled");
+      res.json({ received: true });
+      return;
+    }
+    if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
+      const fresh = await retrieveStripeCheckoutSession(session.id);
+      const order = await orderForStripeSession(fresh);
+      if (!order) {
+        res.status(500).json({ error: "Order is not ready for this Stripe event." });
+        return;
+      }
+      if (fresh.payment_status === "paid") {
+        const paid = await markStripeOrderPaid(req, order, fresh);
+        if (!paid) {
+          res.status(409).json({ error: "Stripe payment did not match the reserved order." });
+          return;
+        }
+      }
+    }
+    res.json({ received: true });
+  } catch (error) {
+    req.log.error({ error }, "Stripe webhook failed");
+    res.status(500).json({ error: "Stripe webhook could not be applied." });
+  }
+}
 
 router.post("/checkout/paypal/capture", async (req, res): Promise<void> => {
   const parsed = CapturePayPalOrderBody.safeParse(req.body);
