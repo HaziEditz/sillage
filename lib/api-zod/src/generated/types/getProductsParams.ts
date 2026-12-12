@@ -11,6 +11,9 @@ export type GetProductsParams = {
 q?: string;
 audience?: string;
 brand?: string;
+minPrice?: number;
+maxPrice?: number;
+inStock?: 'true';
 sort?: GetProductsSort;
 /**
  * @minimum 1

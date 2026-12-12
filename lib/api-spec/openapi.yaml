@@ -45,6 +45,15 @@ paths:
         - name: brand
           in: query
           schema: { type: string }
+        - name: minPrice
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: maxPrice
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: inStock
+          in: query
+          schema: { type: string, enum: ["true"] }
         - name: sort
           in: query
           schema:

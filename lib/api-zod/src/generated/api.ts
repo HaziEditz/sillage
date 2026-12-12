@@ -31,6 +31,9 @@ export const GetProductsQueryParams = zod.object({
   "q": zod.coerce.string().optional(),
   "audience": zod.coerce.string().optional(),
   "brand": zod.coerce.string().optional(),
+  "minPrice": zod.coerce.number().int().min(0).optional(),
+  "maxPrice": zod.coerce.number().int().min(0).optional(),
+  "inStock": zod.literal("true").optional(),
   "sort": zod.enum(['newest', 'price-asc', 'price-desc', 'name']).optional(),
   "page": zod.coerce.number().int().min(1).default(getProductsQueryPageDefault),
   "pageSize": zod.coerce.number().int().min(1).max(getProductsQueryPageSizeMax).default(getProductsQueryPageSizeDefault)

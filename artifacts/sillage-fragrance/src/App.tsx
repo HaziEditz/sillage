@@ -818,40 +818,124 @@ function ShopPage() {
   const audienceParam = params.get('audience') ?? '';
   const audience = audienceParam === 'men' || audienceParam === 'women' || audienceParam === 'unisex' ? audienceParam : '';
   const brand = params.get('brand') ?? '';
-  const catalogKey = `${audience}\n${brand}`;
+  const minDollars = params.has('min') && Number.isFinite(Number(params.get('min'))) ? Number(params.get('min')) : null;
+  const maxDollars = params.has('max') && Number.isFinite(Number(params.get('max'))) ? Number(params.get('max')) : null;
+  const inStock = params.get('stock') === '1';
+  const catalogKey = [audience, brand, minDollars ?? '', maxDollars ?? '', inStock ? '1' : ''].join('\n');
   const [trackedCatalog, setTrackedCatalog] = useState(catalogKey);
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<'newest'|'price-asc'|'price-desc'|'name'>('newest');
   const [page, setPage] = useState(1);
+  const [refineOpen, setRefineOpen] = useState(false);
+  const [draftPrice, setDraftPrice] = useState<{ min: number; max: number } | null>(null);
+  const [facets, setFacets] = useState<{ priceMin: number; priceMax: number; audiences: { men: number; women: number; unisex: number }; inStock: number } | null>(null);
   if (trackedCatalog !== catalogKey) {
     setTrackedCatalog(catalogKey);
     setPage(1);
+    setDraftPrice(null);
   }
   const [brands, setBrands] = useState<string[]>([]);
-  const openCatalog = (nextAudience: string, nextBrand: string) => {
-    const next = new URLSearchParams();
-    if (nextAudience) next.set('audience', nextAudience);
-    if (nextBrand) next.set('brand', nextBrand);
-    const query = next.toString();
-    navigate(query ? `/shop?${query}` : '/shop');
+  const openCatalog = (next: { audience?: string; brand?: string; min?: number | null; max?: number | null; stock?: boolean }) => {
+    const query = new URLSearchParams();
+    const nextAudience = next.audience ?? '';
+    const nextBrand = next.brand ?? '';
+    if (nextAudience) query.set('audience', nextAudience);
+    if (nextBrand) query.set('brand', nextBrand);
+    if (next.min != null) query.set('min', String(next.min));
+    if (next.max != null) query.set('max', String(next.max));
+    if (next.stock) query.set('stock', '1');
+    const text = query.toString();
+    navigate(text ? `/shop?${text}` : '/shop');
   };
+  const bounds = facets && facets.priceMax > facets.priceMin ? { min: Math.floor(facets.priceMin / 100), max: Math.ceil(facets.priceMax / 100) } : null;
+  const price = draftPrice ?? { min: minDollars ?? bounds?.min ?? 0, max: maxDollars ?? bounds?.max ?? 0 };
+  useEffect(() => {
+    if (!draftPrice || !bounds) return;
+    const handle = window.setTimeout(() => {
+      openCatalog({
+        audience,
+        brand,
+        min: draftPrice.min <= bounds.min ? null : draftPrice.min,
+        max: draftPrice.max >= bounds.max ? null : draftPrice.max,
+        stock: inStock,
+      });
+    }, 180);
+    return () => window.clearTimeout(handle);
+  }, [draftPrice]);
   useEffect(() => {
     void fetch('/api/products/brands').then(async (response) => {
       const body: unknown = await response.json().catch(() => null);
-      if (response.ok && Array.isArray(body)) setBrands([...new Map(body.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => [item.trim().toLowerCase(), item.trim()])).values()]);
+      if (response.ok && Array.isArray(body)) setBrands([...new Map(body.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => [item.trim().toLowerCase(), item.trim()])).values()].sort((a, b) => a.localeCompare(b)));
     });
   }, []);
-  const { data, isLoading, isFetching, isError, refetch } = useGetProducts({ q: q || undefined, brand: brand || undefined, audience: audience || undefined, sort, page, pageSize: CATALOG_PAGE_SIZE }, { query: { placeholderData: (previous) => previous } });
+  useEffect(() => {
+    const query = new URLSearchParams();
+    if (q) query.set('q', q);
+    if (brand) query.set('brand', brand);
+    if (audience) query.set('audience', audience);
+    if (minDollars != null) query.set('minPrice', String(Math.round(minDollars * 100)));
+    if (maxDollars != null) query.set('maxPrice', String(Math.round(maxDollars * 100)));
+    if (inStock) query.set('inStock', 'true');
+    const handle = window.setTimeout(() => {
+      void fetch(`/api/products/facets?${query}`).then(async (response) => {
+        const body: unknown = await response.json().catch(() => null);
+        if (!response.ok || !body || typeof body !== 'object') return;
+        const record = body as { priceMin?: unknown; priceMax?: unknown; audiences?: { men?: unknown; women?: unknown; unisex?: unknown }; inStock?: unknown };
+        const audiences = record.audiences;
+        if (typeof record.priceMin !== 'number' || typeof record.priceMax !== 'number' || typeof record.inStock !== 'number' || !audiences) return;
+        setFacets({
+          priceMin: record.priceMin,
+          priceMax: record.priceMax,
+          inStock: record.inStock,
+          audiences: {
+            men: typeof audiences.men === 'number' ? audiences.men : 0,
+            women: typeof audiences.women === 'number' ? audiences.women : 0,
+            unisex: typeof audiences.unisex === 'number' ? audiences.unisex : 0,
+          },
+        });
+      });
+    }, 160);
+    return () => window.clearTimeout(handle);
+  }, [q, brand, audience, minDollars, maxDollars, inStock]);
+  const { data, isLoading, isFetching, isError, refetch } = useGetProducts({ q: q || undefined, brand: brand || undefined, audience: audience || undefined, minPrice: minDollars != null ? Math.round(minDollars * 100) : undefined, maxPrice: maxDollars != null ? Math.round(maxDollars * 100) : undefined, inStock: inStock ? 'true' : undefined, sort, page, pageSize: CATALOG_PAGE_SIZE }, { query: { placeholderData: (previous) => previous } });
   const updating = isFetching && !isLoading;
   const heading = brand || (audience === 'men' ? 'For him' : audience === 'women' ? 'For her' : audience === 'unisex' ? 'Shared' : 'Fragrance');
   const lede = brand ? `${brand}, as chosen for the Arvessó edit.` : audience === 'men' ? 'Fragrances composed for him.' : audience === 'women' ? 'Fragrances composed for her.' : audience === 'unisex' ? 'Fragrances meant to be shared.' : 'Explore an evolving collection of distinctive fragrance. Search by name, brand or the notes you love.';
+  const filtered = Boolean(audience || brand || inStock || minDollars != null || maxDollars != null);
+  const setPrice = (min: number, max: number) => setDraftPrice({ min: Math.min(min, max), max: Math.max(min, max) });
+  const chooseAudience = (value: string) => openCatalog({ audience: audience === value ? '' : value, brand, min: minDollars, max: maxDollars, stock: inStock });
   return <main className="wrap"><div className="page-head"><span className="eyebrow">The Arvessó edit</span><h1>{heading}</h1><p>{lede}</p></div>
-    <div className={`catalog-tools${updating ? ' is-updating' : ''}`}><label style={{position:'relative',flex:1}}><Search size={15} style={{position:'absolute',left:13,top:14,color:'#77736b'}}/><input className="field" style={{paddingLeft:38}} value={q} onChange={(e)=>{ setQ(e.target.value); setPage(1); }} placeholder="Search name, brand or notes" aria-label="Search fragrances" data-testid="input-search-products"/></label>
-      <select className="select brand-filter" value={brand} onChange={(e)=>openCatalog(audience, e.target.value)} aria-label="Filter by brand" data-testid="select-brand"><option value="">All brands</option>{brands.map((name) => <option key={name} value={name}>{name}</option>)}</select>
-      <select className="select" value={audience} onChange={(e)=>openCatalog(e.target.value, brand)} aria-label="Filter by audience" data-testid="select-audience"><option value="">All audiences</option><option value="women">Women</option><option value="men">Men</option><option value="unisex">Unisex</option></select>
-      <select className="select" value={sort} onChange={(e)=>{ setSort(e.target.value as typeof sort); setPage(1); }} aria-label="Sort collection" data-testid="select-sort"><option value="newest">Recently added</option><option value="name">Name</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select>
+    <div className="catalog-layout">
+      <aside className="refine" aria-label="Refine the collection">
+        <button type="button" className="refine-toggle" aria-expanded={refineOpen} onClick={() => setRefineOpen((open) => !open)}>{refineOpen ? 'Hide filters' : 'Filters'}</button>
+        <div className={`refine-panel${refineOpen ? ' is-open' : ''}`}>
+          <div className="refine-head"><span className="eyebrow">Refine</span>{filtered && <button type="button" className="refine-clear" onClick={() => openCatalog({})}>Clear</button>}</div>
+          {bounds && <fieldset className="refine-group"><legend>Price</legend>
+            <div className="price-readout"><span>${price.min}</span><span>${price.max}</span></div>
+            <div className="price-sliders">
+              <span className="price-track"><span style={{ left: `${((price.min - bounds.min) / Math.max(1, bounds.max - bounds.min)) * 100}%`, right: `${100 - ((price.max - bounds.min) / Math.max(1, bounds.max - bounds.min)) * 100}%` }}/></span>
+              <input type="range" min={bounds.min} max={bounds.max} value={price.min} aria-label="Lowest price" onChange={(event) => setPrice(Number(event.target.value), price.max)}/>
+              <input type="range" min={bounds.min} max={bounds.max} value={price.max} aria-label="Highest price" onChange={(event) => setPrice(price.min, Number(event.target.value))}/>
+            </div>
+          </fieldset>}
+          <fieldset className="refine-group"><legend>Availability</legend>
+            <label className="refine-option"><input type="checkbox" checked={inStock} onChange={(event) => openCatalog({ audience, brand, min: minDollars, max: maxDollars, stock: event.target.checked })}/> In stock <span className="refine-count">{facets?.inStock ?? ''}</span></label>
+          </fieldset>
+          <fieldset className="refine-group"><legend>For whom</legend>
+            {([['men', 'Him'], ['women', 'Her'], ['unisex', 'Shared']] as const).map(([value, label]) => <label className="refine-option" key={value}><input type="checkbox" checked={audience === value} onChange={() => chooseAudience(value)}/> {label} <span className="refine-count">{facets?.audiences[value] ?? ''}</span></label>)}
+          </fieldset>
+          <fieldset className="refine-group"><legend>House</legend>
+            <select className="select" value={brand} onChange={(event) => openCatalog({ audience, brand: event.target.value, min: minDollars, max: maxDollars, stock: inStock })} aria-label="Filter by house" data-testid="select-brand"><option value="">All houses</option>{brands.map((name) => <option key={name} value={name}>{name}</option>)}</select>
+          </fieldset>
+        </div>
+      </aside>
+      <div className="catalog-results">
+        <div className={`catalog-tools${updating ? ' is-updating' : ''}`}><label style={{position:'relative',flex:1}}><Search size={15} style={{position:'absolute',left:13,top:14,color:'#77736b'}}/><input className="field" style={{paddingLeft:38}} value={q} onChange={(e)=>{ setQ(e.target.value); setPage(1); }} placeholder="Search name, brand or notes" aria-label="Search fragrances" data-testid="input-search-products"/></label>
+          <select className="select" value={sort} onChange={(e)=>{ setSort(e.target.value as typeof sort); setPage(1); }} aria-label="Sort collection" data-testid="select-sort"><option value="newest">Recently added</option><option value="name">Name</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select>
+        </div>
+        {isLoading ? <ProductSkeletons/> : isError ? <QueryError retry={() => void refetch()}/> : data?.items.length ? <><p className="eyebrow catalog-status" role="status" aria-live="polite">{updating ? <><LoaderCircle size={14} aria-hidden="true"/> Updating the collection…</> : <>{data.total} {data.total === 1 ? 'fragrance' : 'fragrances'}</>}</p><div className={`product-grid${updating ? ' is-updating' : ''}`} aria-busy={updating || undefined}>{data.items.map((product) => <ProductCard key={product.id} product={product}/>)}</div><CatalogPager page={data.page} total={data.total} pageSize={data.pageSize} onPage={setPage}/></> : updating ? <p className="eyebrow catalog-status" role="status"><LoaderCircle size={14} aria-hidden="true"/> Updating the collection…</p> : <EmptyCatalog/>}
+      </div>
     </div>
-    {isLoading ? <ProductSkeletons/> : isError ? <QueryError retry={() => void refetch()}/> : data?.items.length ? <><p className="eyebrow catalog-status" role="status" aria-live="polite">{updating ? <><LoaderCircle size={14} aria-hidden="true"/> Updating the collection…</> : <>{data.total} {data.total === 1 ? 'fragrance' : 'fragrances'}</>}</p><div className={`product-grid${updating ? ' is-updating' : ''}`} aria-busy={updating || undefined}>{data.items.map((product) => <ProductCard key={product.id} product={product}/>)}</div><CatalogPager page={data.page} total={data.total} pageSize={data.pageSize} onPage={setPage}/></> : updating ? <p className="eyebrow catalog-status" role="status"><LoaderCircle size={14} aria-hidden="true"/> Updating the collection…</p> : <EmptyCatalog/>}
   </main>;
 }
 

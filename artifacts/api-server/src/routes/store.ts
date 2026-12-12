@@ -16,6 +16,7 @@ import {
   gte,
   ilike,
   inArray,
+  max,
   min,
   ne,
   not,
@@ -557,19 +558,21 @@ function parseDiscountInput(body: unknown) {
   return { data: { code, type, percent, amountMinor, minSubtotalMinor, usageLimit, label, active } };
 }
 
-router.get("/products", async (req, res): Promise<void> => {
-  await syncSampleVariants();
-  const params = GetProductsQueryParams.safeParse(req.query);
-  if (!params.success) {
-    res.status(400).json({ error: params.error.message });
-    return;
-  }
-  const { q, brand, audience, sort, page = 1, pageSize = 12 } = params.data;
+type CatalogFilters = {
+  q?: string;
+  brand?: string;
+  audience?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  inStock?: boolean;
+};
+
+function catalogWhere(filters: CatalogFilters) {
   const conditions = [eq(productsTable.status, "published")];
-  if (brand) conditions.push(sql`btrim(${productsTable.brand}) = ${brand.trim()}`);
-  if (audience) conditions.push(sql`lower(${productsTable.audience}) = ${audience.toLowerCase()}`);
-  if (q) {
-    const term = `%${q.replace(/[%_]/g, "\\$&")}%`;
+  if (filters.brand) conditions.push(sql`btrim(${productsTable.brand}) = ${filters.brand.trim()}`);
+  if (filters.audience) conditions.push(sql`lower(${productsTable.audience}) = ${filters.audience.toLowerCase()}`);
+  if (filters.q) {
+    const term = `%${filters.q.replace(/[%_]/g, "\\$&")}%`;
     conditions.push(
       or(
         ilike(productsTable.name, term),
@@ -580,7 +583,80 @@ router.get("/products", async (req, res): Promise<void> => {
       )!,
     );
   }
-  const where = and(...conditions);
+  if (filters.minPrice != null || filters.maxPrice != null) {
+    const low = filters.minPrice ?? 0;
+    const high = filters.maxPrice ?? 100_000_000;
+    conditions.push(sql`exists (
+      select 1 from fragrance_product_variants bottle
+      where bottle.product_id = ${productsTable.id}
+        and bottle.sku not ilike 'SAMPLE-%'
+        and bottle.price_minor >= ${low}
+        and bottle.price_minor <= ${high}
+    )`);
+  }
+  if (filters.inStock) {
+    conditions.push(sql`exists (
+      select 1 from fragrance_product_variants bottle
+      where bottle.product_id = ${productsTable.id}
+        and bottle.sku not ilike 'SAMPLE-%'
+        and bottle.stock > 0
+    )`);
+  }
+  return and(...conditions);
+}
+
+router.get("/products/facets", async (req, res): Promise<void> => {
+  const params = GetProductsQueryParams.safeParse(req.query);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const filters: CatalogFilters = {
+    q: params.data.q,
+    brand: params.data.brand,
+    audience: params.data.audience,
+    minPrice: params.data.minPrice,
+    maxPrice: params.data.maxPrice,
+    inStock: params.data.inStock === "true",
+  };
+  const [price, audiences, stocked] = await Promise.all([
+    db
+      .select({ low: min(productVariantsTable.priceMinor), high: max(productVariantsTable.priceMinor) })
+      .from(productVariantsTable)
+      .innerJoin(productsTable, eq(productsTable.id, productVariantsTable.productId))
+      .where(and(catalogWhere({ q: filters.q, brand: filters.brand }), not(ilike(productVariantsTable.sku, "SAMPLE-%")))),
+    db
+      .select({ audience: sql<string>`lower(${productsTable.audience})`, total: count() })
+      .from(productsTable)
+      .where(catalogWhere({ ...filters, audience: undefined }))
+      .groupBy(sql`lower(${productsTable.audience})`),
+    db
+      .select({ total: count() })
+      .from(productsTable)
+      .where(catalogWhere({ ...filters, inStock: true })),
+  ]);
+  const byAudience = new Map(audiences.map((row) => [row.audience, row.total]));
+  res.json({
+    priceMin: price[0]?.low ?? 0,
+    priceMax: price[0]?.high ?? 0,
+    audiences: {
+      men: byAudience.get("men") ?? 0,
+      women: byAudience.get("women") ?? 0,
+      unisex: byAudience.get("unisex") ?? 0,
+    },
+    inStock: stocked[0]?.total ?? 0,
+  });
+});
+
+router.get("/products", async (req, res): Promise<void> => {
+  await syncSampleVariants();
+  const params = GetProductsQueryParams.safeParse(req.query);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const { q, brand, audience, sort, page = 1, pageSize = 12, minPrice, maxPrice, inStock } = params.data;
+  const where = catalogWhere({ q, brand, audience, minPrice, maxPrice, inStock: inStock === "true" });
   const lowestPrices = db
     .select({
       productId: productVariantsTable.productId,
