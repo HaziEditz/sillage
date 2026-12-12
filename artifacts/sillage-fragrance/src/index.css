@@ -76,7 +76,21 @@ button { cursor: pointer; }
 .serif { font-family: var(--app-font-serif); font-weight: 400; }
 .eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: .19em; font-weight: 600; }
 .wrap { width: min(1280px, calc(100% - 64px)); margin-inline: auto; }
+.masthead { position: sticky; top: 0; z-index: 40; background: hsl(var(--background)); }
 .header { height: 78px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid hsl(var(--border)); padding-inline: max(32px, calc((100vw - 1280px)/2)); }
+.masthead:has(.atelier-bar) .header { border-bottom: 0; }
+.atelier-bar { background: #1c1916; color: #f6f1e8; border-top: 1px solid #c4a36a; border-bottom: 1px solid #c4a36a; }
+.atelier-bar-inner { display: flex; justify-content: center; align-items: stretch; gap: 4px; min-height: 46px; padding-inline: 18px; }
+.atelier-link { display: inline-flex; align-items: center; gap: 6px; padding: 0 18px; border: 0; background: transparent; color: rgba(246,241,232,.72); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; }
+.atelier-link svg { transition: transform .2s ease; }
+.atelier-link.is-open svg { transform: rotate(180deg); }
+.atelier-link:hover, .atelier-link.is-current { color: #f6f1e8; }
+.atelier-link.is-current { box-shadow: inset 0 -2px 0 #c4a36a; }
+.houses-panel { background: #f7f3eb; color: #292723; border-top: 1px solid rgba(196,163,106,.45); padding: 22px max(32px, calc((100vw - 1280px)/2)) 28px; max-height: min(420px, 60vh); overflow: auto; }
+.houses-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 28px; }
+.houses-grid a { padding: 9px 0; font-size: 14px; letter-spacing: .01em; }
+.houses-grid a:hover, .houses-grid a.is-current { color: #8a6840; }
+.houses-grid p { margin: 0; color: #706d65; }
 .brand { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; font-family: var(--app-font-serif); font-size: 26px; line-height: .9; letter-spacing: -.04em; white-space: nowrap; }
 .brand-descriptor { font: 500 8px/1 var(--app-font-sans); letter-spacing: .28em; }
 .nav-links { display: flex; gap: 34px; align-items: center; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
@@ -397,6 +411,9 @@ button { cursor: pointer; }
 @media (max-width: 680px) {
  .wrap { width:calc(100% - 36px); }
  .header { height:66px; padding-inline:18px; }
+ .atelier-bar-inner { justify-content: flex-start; overflow-x: auto; gap: 0; }
+ .atelier-link { padding: 0 14px; letter-spacing: .16em; white-space: nowrap; }
+ .houses-grid { grid-template-columns: 1fr 1fr; }
  .brand { font-size:20px; }
  .brand-descriptor { font-size:7px; }
  .nav-links { display:none; }

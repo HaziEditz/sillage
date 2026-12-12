@@ -1,11 +1,11 @@
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, Route, Switch, Router as WouterRouter, useLocation, useParams } from 'wouter';
+import { Link, Route, Switch, Router as WouterRouter, useLocation, useParams, useSearch } from 'wouter';
 import { ClerkProvider, Show, SignIn, SignUp, UserProfile, useClerk, useUser } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
 import {
-  ArrowLeft, ArrowRight, Check, CircleHelp, Instagram, ZoomIn,
+  ArrowLeft, ArrowRight, Check, ChevronDown, CircleHelp, Instagram, ZoomIn,
   KeyRound, LoaderCircle, LogOut, Menu, Minus, Package, PackageCheck, Plus, Search, ShieldCheck, ShoppingBag,
   ThumbsDown, ThumbsUp, Trash2, Truck, UserRound, X,
 } from 'lucide-react';
@@ -161,21 +161,67 @@ function AdminStudioLink({
   return isAdmin ? <Link href="/admin" className={className} data-testid={testId}>{label}</Link> : null;
 }
 
-function Header({ cart }: { cart: CartApi }) {
-  return <header className="header">
-    <Link href="/" className="brand" data-testid="link-home"><span>Arvessó</span><span className="brand-descriptor">FRAGRANCES</span></Link>
-    <nav className="nav-links" aria-label="Main navigation">
-      <Link href="/shop" data-testid="link-shop">Fragrance</Link><Link href="/samples" data-testid="link-samples">Samples</Link><a href={`${basePath || ''}/#approach`}>Our approach</a><Link href="/account" data-testid="link-account-navigation">Account</Link>
-      <Show when="signed-in"><AdminStudioLink label="Studio" testId="link-admin-navigation"/></Show>
+function AtelierBar() {
+  const [path] = useLocation();
+  const search = useSearch();
+  const [open, setOpen] = useState(false);
+  const [brands, setBrands] = useState<string[]>([]);
+  const root = useRef<HTMLDivElement>(null);
+  const params = useMemo(() => new URLSearchParams(search), [search]);
+  const audience = params.get('audience') ?? '';
+  const brand = params.get('brand') ?? '';
+  const onShop = path === '/shop';
+  useEffect(() => { setOpen(false); }, [path, search]);
+  useEffect(() => {
+    if (path.startsWith('/admin')) return;
+    void fetch('/api/products/brands').then(async (response) => {
+      const body: unknown = await response.json().catch(() => null);
+      if (response.ok && Array.isArray(body)) setBrands([...new Map(body.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => [item.trim().toLowerCase(), item.trim()])).values()].sort((a, b) => a.localeCompare(b)));
+    });
+  }, [path]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    const onPointer = (event: MouseEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onPointer);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onPointer); };
+  }, [open]);
+  if (path.startsWith('/admin')) return null;
+  const mark = (active: boolean) => `atelier-link${active ? ' is-current' : ''}`;
+  return <div className="atelier-bar" ref={root}>
+    <nav className="atelier-bar-inner" aria-label="Collection">
+      <Link className={mark(onShop && !audience && !brand)} href="/shop">The edit</Link>
+      <Link className={mark(onShop && audience === 'men')} href="/shop?audience=men">Him</Link>
+      <Link className={mark(onShop && audience === 'women')} href="/shop?audience=women">Her</Link>
+      <Link className={mark(onShop && audience === 'unisex')} href="/shop?audience=unisex">Shared</Link>
+      <Link className={mark(path === '/samples')} href="/samples">Samples</Link>
+      <button type="button" className={mark(onShop && Boolean(brand)) + (open ? ' is-open' : '')} aria-expanded={open} aria-controls="houses-panel" onClick={() => setOpen((current) => !current)}>Houses <ChevronDown size={13} aria-hidden="true"/></button>
     </nav>
-    <div className="header-actions">
-      <AccountControls/>
-      <a className="icon-button social-link" href={STORE_INSTAGRAM} target="_blank" rel="noreferrer" aria-label="Instagram" data-testid="link-instagram"><Instagram size={16}/></a>
-      <Link href="/account" className="icon-button mobile-account" aria-label="My account" data-testid="link-mobile-account"><UserRound size={18}/></Link>
-      <Link href="/cart" className="icon-button" aria-label="Shopping bag" data-testid="link-cart"><ShoppingBag size={18}/>{cart.count > 0 && <span className="cart-count">{cart.count}</span>}</Link>
-      <Link href="/shop" className="icon-button mobile-menu" aria-label="Browse fragrances" data-testid="link-mobile-shop"><Menu size={19}/></Link>
-    </div>
-  </header>;
+    {open && <div className="houses-panel" id="houses-panel">
+      <div className="houses-grid">{brands.length ? brands.map((name) => <Link key={name} href={`/shop?brand=${encodeURIComponent(name)}`} className={brand === name ? 'is-current' : ''}>{name}</Link>) : <p>Houses appear as the edit grows.</p>}</div>
+    </div>}
+  </div>;
+}
+
+function Header({ cart }: { cart: CartApi }) {
+  return <div className="masthead">
+    <header className="header">
+      <Link href="/" className="brand" data-testid="link-home"><span>Arvessó</span><span className="brand-descriptor">FRAGRANCES</span></Link>
+      <nav className="nav-links" aria-label="Main navigation">
+        <Link href="/shop" data-testid="link-shop">Fragrance</Link><Link href="/samples" data-testid="link-samples">Samples</Link><a href={`${basePath || ''}/#approach`}>Our approach</a><Link href="/account" data-testid="link-account-navigation">Account</Link>
+        <Show when="signed-in"><AdminStudioLink label="Studio" testId="link-admin-navigation"/></Show>
+      </nav>
+      <div className="header-actions">
+        <AccountControls/>
+        <a className="icon-button social-link" href={STORE_INSTAGRAM} target="_blank" rel="noreferrer" aria-label="Instagram" data-testid="link-instagram"><Instagram size={16}/></a>
+        <Link href="/account" className="icon-button mobile-account" aria-label="My account" data-testid="link-mobile-account"><UserRound size={18}/></Link>
+        <Link href="/cart" className="icon-button" aria-label="Shopping bag" data-testid="link-cart"><ShoppingBag size={18}/>{cart.count > 0 && <span className="cart-count">{cart.count}</span>}</Link>
+        <Link href="/shop" className="icon-button mobile-menu" aria-label="Browse fragrances" data-testid="link-mobile-shop"><Menu size={19}/></Link>
+      </div>
+    </header>
+    <AtelierBar/>
+  </div>;
 }
 
 function AccountControls() {
@@ -766,12 +812,29 @@ function CatalogPager({ page, total, pageSize, onPage }: { page: number; total: 
 }
 
 function ShopPage() {
+  const search = useSearch();
+  const [, navigate] = useLocation();
+  const params = useMemo(() => new URLSearchParams(search), [search]);
+  const audienceParam = params.get('audience') ?? '';
+  const audience = audienceParam === 'men' || audienceParam === 'women' || audienceParam === 'unisex' ? audienceParam : '';
+  const brand = params.get('brand') ?? '';
+  const catalogKey = `${audience}\n${brand}`;
+  const [trackedCatalog, setTrackedCatalog] = useState(catalogKey);
   const [q, setQ] = useState('');
-  const [brand, setBrand] = useState('');
-  const [audience, setAudience] = useState('');
   const [sort, setSort] = useState<'newest'|'price-asc'|'price-desc'|'name'>('newest');
   const [page, setPage] = useState(1);
+  if (trackedCatalog !== catalogKey) {
+    setTrackedCatalog(catalogKey);
+    setPage(1);
+  }
   const [brands, setBrands] = useState<string[]>([]);
+  const openCatalog = (nextAudience: string, nextBrand: string) => {
+    const next = new URLSearchParams();
+    if (nextAudience) next.set('audience', nextAudience);
+    if (nextBrand) next.set('brand', nextBrand);
+    const query = next.toString();
+    navigate(query ? `/shop?${query}` : '/shop');
+  };
   useEffect(() => {
     void fetch('/api/products/brands').then(async (response) => {
       const body: unknown = await response.json().catch(() => null);
@@ -780,10 +843,12 @@ function ShopPage() {
   }, []);
   const { data, isLoading, isFetching, isError, refetch } = useGetProducts({ q: q || undefined, brand: brand || undefined, audience: audience || undefined, sort, page, pageSize: CATALOG_PAGE_SIZE }, { query: { placeholderData: (previous) => previous } });
   const updating = isFetching && !isLoading;
-  return <main className="wrap"><div className="page-head"><span className="eyebrow">The Arvessó edit</span><h1>Fragrance</h1><p>Explore an evolving collection of distinctive fragrance. Search by name, brand or the notes you love.</p></div>
+  const heading = brand || (audience === 'men' ? 'For him' : audience === 'women' ? 'For her' : audience === 'unisex' ? 'Shared' : 'Fragrance');
+  const lede = brand ? `${brand}, as chosen for the Arvessó edit.` : audience === 'men' ? 'Fragrances composed for him.' : audience === 'women' ? 'Fragrances composed for her.' : audience === 'unisex' ? 'Fragrances meant to be shared.' : 'Explore an evolving collection of distinctive fragrance. Search by name, brand or the notes you love.';
+  return <main className="wrap"><div className="page-head"><span className="eyebrow">The Arvessó edit</span><h1>{heading}</h1><p>{lede}</p></div>
     <div className={`catalog-tools${updating ? ' is-updating' : ''}`}><label style={{position:'relative',flex:1}}><Search size={15} style={{position:'absolute',left:13,top:14,color:'#77736b'}}/><input className="field" style={{paddingLeft:38}} value={q} onChange={(e)=>{ setQ(e.target.value); setPage(1); }} placeholder="Search name, brand or notes" aria-label="Search fragrances" data-testid="input-search-products"/></label>
-      <select className="select brand-filter" value={brand} onChange={(e)=>{ setBrand(e.target.value); setPage(1); }} aria-label="Filter by brand" data-testid="select-brand"><option value="">All brands</option>{brands.map((name) => <option key={name} value={name}>{name}</option>)}</select>
-      <select className="select" value={audience} onChange={(e)=>{ setAudience(e.target.value); setPage(1); }} aria-label="Filter by audience" data-testid="select-audience"><option value="">All audiences</option><option value="women">Women</option><option value="men">Men</option><option value="unisex">Unisex</option></select>
+      <select className="select brand-filter" value={brand} onChange={(e)=>openCatalog(audience, e.target.value)} aria-label="Filter by brand" data-testid="select-brand"><option value="">All brands</option>{brands.map((name) => <option key={name} value={name}>{name}</option>)}</select>
+      <select className="select" value={audience} onChange={(e)=>openCatalog(e.target.value, brand)} aria-label="Filter by audience" data-testid="select-audience"><option value="">All audiences</option><option value="women">Women</option><option value="men">Men</option><option value="unisex">Unisex</option></select>
       <select className="select" value={sort} onChange={(e)=>{ setSort(e.target.value as typeof sort); setPage(1); }} aria-label="Sort collection" data-testid="select-sort"><option value="newest">Recently added</option><option value="name">Name</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select>
     </div>
     {isLoading ? <ProductSkeletons/> : isError ? <QueryError retry={() => void refetch()}/> : data?.items.length ? <><p className="eyebrow catalog-status" role="status" aria-live="polite">{updating ? <><LoaderCircle size={14} aria-hidden="true"/> Updating the collection…</> : <>{data.total} {data.total === 1 ? 'fragrance' : 'fragrances'}</>}</p><div className={`product-grid${updating ? ' is-updating' : ''}`} aria-busy={updating || undefined}>{data.items.map((product) => <ProductCard key={product.id} product={product}/>)}</div><CatalogPager page={data.page} total={data.total} pageSize={data.pageSize} onPage={setPage}/></> : updating ? <p className="eyebrow catalog-status" role="status"><LoaderCircle size={14} aria-hidden="true"/> Updating the collection…</p> : <EmptyCatalog/>}
