@@ -259,6 +259,17 @@ function AccountControls() {
   </>;
 }
 
+function PayMarks() {
+  return <div className="pay-marks" aria-label="PayPal, Visa, Mastercard, American Express, Apple Pay, and Klarna">
+    <span title="PayPal"><svg viewBox="0 0 48 16" aria-hidden="true"><text x="0" y="13" fill="#003087" fontFamily="Arial, sans-serif" fontSize="13" fontWeight="700" fontStyle="italic">Pay</text><text x="22" y="13" fill="#009cde" fontFamily="Arial, sans-serif" fontSize="13" fontWeight="700" fontStyle="italic">Pal</text></svg></span>
+    <span title="Visa"><svg viewBox="0 0 48 16" aria-hidden="true"><text x="2" y="13" fill="#1a1f71" fontFamily="Arial, sans-serif" fontSize="15" fontWeight="700" fontStyle="italic">VISA</text></svg></span>
+    <span title="Mastercard"><svg viewBox="0 0 36 16" aria-hidden="true"><circle cx="13" cy="8" r="6" fill="#eb001b"/><circle cx="23" cy="8" r="6" fill="#f79e1b"/><path d="M18 3.4a6 6 0 0 1 0 9.2 6 6 0 0 1 0-9.2z" fill="#ff5f00"/></svg></span>
+    <span title="American Express"><svg viewBox="0 0 40 16" aria-hidden="true"><rect width="40" height="16" rx="2" fill="#2e77bc"/><text x="20" y="11" textAnchor="middle" fill="#fff" fontFamily="Arial, sans-serif" fontSize="7" fontWeight="700">AMEX</text></svg></span>
+    <span title="Apple Pay"><svg viewBox="0 0 58 16" aria-hidden="true"><text x="2" y="12" fill="#111" fontFamily="Arial, sans-serif" fontSize="11" fontWeight="600">Apple Pay</text></svg></span>
+    <span title="Klarna"><svg viewBox="0 0 52 16" aria-hidden="true"><text x="2" y="12" fill="#0a0b09" fontFamily="Arial, sans-serif" fontSize="12" fontWeight="700">Klarna</text></svg></span>
+  </div>;
+}
+
 function Footer() {
   const [noteEmail, setNoteEmail] = useState('');
   const sendNote = (event: FormEvent) => {
@@ -308,11 +319,7 @@ function Footer() {
       </div>
     </div>
     <div className="wrap footer-base">
-      <div className="pay-marks" aria-label="Payment methods">
-        <span>PayPal</span>
-        <span>Visa</span>
-        <span>Mastercard</span>
-      </div>
+      <PayMarks />
       <a className="footer-social" href={STORE_INSTAGRAM} target="_blank" rel="noreferrer" aria-label="Instagram"><Instagram size={16}/></a>
     </div>
     <div className="wrap footer-bottom"><span>© {new Date().getFullYear()} Arvessó Fragrances</span><span>Aotearoa New Zealand</span></div>
