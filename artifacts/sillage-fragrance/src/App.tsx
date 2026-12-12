@@ -260,22 +260,63 @@ function AccountControls() {
 }
 
 function Footer() {
-  return <>
-    <footer className="footer">
-    <section className="footer-story" id="our-story">
-      <div className="wrap">
+  const [noteEmail, setNoteEmail] = useState('');
+  const sendNote = (event: FormEvent) => {
+    event.preventDefault();
+    const subject = encodeURIComponent('The Arvessó edit');
+    const body = encodeURIComponent(`Please tell me when something new arrives.\n${noteEmail}`);
+    window.location.href = `mailto:${STORE_EMAIL}?subject=${subject}&body=${body}`;
+  };
+  return <footer className="footer">
+    <div className="wrap footer-columns">
+      <div>
+        <h2>Subscribe</h2>
+        <p>Write to us if you want a note when the edit changes.</p>
+        <form className="footer-mail" onSubmit={sendNote}>
+          <label className="sr-only" htmlFor="footer-email">Email address</label>
+          <input id="footer-email" type="email" required placeholder="Email address" value={noteEmail} onChange={(event) => setNoteEmail(event.target.value)} />
+          <button type="submit" aria-label="Send">›</button>
+        </form>
+      </div>
+      <nav>
+        <h2>Helpful links</h2>
+        <Link href="/contact">Contact</Link>
+        <Link href="/requests">Request a fragrance</Link>
+        <Link href="/shipping">Delivery</Link>
+        <Link href="/returns">Returns</Link>
+        <Link href="/report">Report a problem</Link>
+        <Link href="/privacy">Privacy</Link>
+        <Link href="/terms">Terms</Link>
+        <a href={`${basePath || ''}/#approach`}>Our approach</a>
+        <Show when="signed-in"><Link href="/account">Account</Link><AdminStudioLink label="Store admin" testId="link-footer-store-admin"/></Show>
+        <Show when="signed-out"><Link href="/sign-in">Sign in</Link></Show>
+      </nav>
+      <nav>
+        <h2>Shopping</h2>
+        <Link href="/shop">The edit</Link>
+        <Link href="/shop?audience=men">For him</Link>
+        <Link href="/shop?audience=women">For her</Link>
+        <Link href="/shop?audience=unisex">Shared</Link>
+        <Link href="/samples">Samples</Link>
+        <Link href="/cart">Your bag</Link>
+      </nav>
+      <div className="footer-story" id="our-story">
         <h2>Our story</h2>
         <p><strong>Arvessó</strong> is an independent fragrance edit in Aotearoa New Zealand. A bottle is listed only when the house, the name, the concentration and the size are the real ones.</p>
-        <p>We are based here, and the photograph is of the bottle we are selling. The price is set against what that same bottle sells for in New Zealand. We would rather leave a name off the edit than offer something we cannot stand behind.</p>
+        <p>We are based here, and the photograph is of the bottle we are selling. The price is set against what that same bottle sells for in New Zealand.</p>
         <p className="footer-promise"><strong>We only sell genuine, authentic bottles.</strong></p>
       </div>
-    </section>
-    <div className="wrap">
-      <div className="footer-main"><div><Link href="/" className="brand"><span>Arvessó</span><span className="brand-descriptor">FRAGRANCES</span></Link><p>Independent fragrance, thoughtfully selected. From Aotearoa, for wherever you are.</p><a className="footer-social" href={STORE_INSTAGRAM} target="_blank" rel="noreferrer">Instagram</a></div>
-        <div className="footer-links"><div><span className="eyebrow">Explore</span><Link href="/shop">Fragrance</Link><Link href="/samples">Samples</Link><Link href="/requests">Requests</Link><a href={`${basePath || ''}/#our-story`}>Our story</a><a href={`${basePath || ''}/#approach`}>Our approach</a></div><div><span className="eyebrow">Help & information</span><Link href="/contact">Contact</Link><Link href="/report">Report a problem</Link><Link href="/shipping">Shipping</Link><Link href="/returns">Returns</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/cart">Your bag</Link><Show when="signed-in"><Link href="/account">Account</Link><AdminStudioLink label="Store admin" testId="link-footer-store-admin"/></Show><Show when="signed-out"><Link href="/sign-in">Sign in</Link></Show></div></div></div>
-      <div className="footer-bottom"><span>© {new Date().getFullYear()} Arvessó Fragrances</span><span>Made for the considered everyday · Aotearoa New Zealand</span></div>
-    </div></footer>
-  </>;
+    </div>
+    <div className="wrap footer-base">
+      <div className="pay-marks" aria-label="Payment methods">
+        <span>PayPal</span>
+        <span>Visa</span>
+        <span>Mastercard</span>
+      </div>
+      <a className="footer-social" href={STORE_INSTAGRAM} target="_blank" rel="noreferrer" aria-label="Instagram"><Instagram size={16}/></a>
+    </div>
+    <div className="wrap footer-bottom"><span>© {new Date().getFullYear()} Arvessó Fragrances</span><span>Aotearoa New Zealand</span></div>
+  </footer>;
 }
 
 type StoreInfoPageKey = 'contact' | 'shipping' | 'returns' | 'privacy' | 'terms';
