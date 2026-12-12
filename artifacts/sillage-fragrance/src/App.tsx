@@ -246,11 +246,23 @@ function AccountControls() {
 }
 
 function Footer() {
-  return <footer className="footer"><div className="wrap">
-    <div className="footer-main"><div><Link href="/" className="brand"><span>Arvessó</span><span className="brand-descriptor">FRAGRANCES</span></Link><p>Independent fragrance, thoughtfully selected. From Aotearoa, for wherever you are.</p><a className="footer-social" href={STORE_INSTAGRAM} target="_blank" rel="noreferrer">Instagram</a></div>
-      <div className="footer-links"><div><span className="eyebrow">Explore</span><Link href="/shop">Fragrance</Link><Link href="/samples">Samples</Link><Link href="/requests">Requests</Link><a href={`${basePath || ''}/#approach`}>Our approach</a></div><div><span className="eyebrow">Help & information</span><Link href="/contact">Contact</Link><Link href="/report">Report a problem</Link><Link href="/shipping">Shipping</Link><Link href="/returns">Returns</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/cart">Your bag</Link><Show when="signed-in"><Link href="/account">Account</Link><AdminStudioLink label="Store admin" testId="link-footer-store-admin"/></Show><Show when="signed-out"><Link href="/sign-in">Sign in</Link></Show></div></div></div>
-    <div className="footer-bottom"><span>© {new Date().getFullYear()} Arvessó Fragrances</span><span>Made for the considered everyday · Aotearoa New Zealand</span></div>
-  </div></footer>;
+  return <>
+    <section className="our-story scroll-reveal" id="our-story">
+      <div className="wrap our-story-inner">
+        <div><span className="eyebrow">Our story</span><h2>Real bottles, chosen with care.</h2></div>
+        <div className="our-story-copy">
+          <p>Arvessó began in Aotearoa because a fragrance should be the bottle it says it is. Before anything is listed, we match the house, the name, the concentration and the size. If those do not agree, it does not go on the shelf.</p>
+          <p>The photograph is of the bottle we are selling. The notes follow that fragrance, so you can read what you are choosing before it is sent. We would rather leave a name off the edit than offer something we cannot stand behind.</p>
+          <p>The price is set against what that same bottle sells for in New Zealand, then kept plain. What arrives is a genuine bottle, in the size on the page, packed and sent from here.</p>
+        </div>
+      </div>
+    </section>
+    <footer className="footer"><div className="wrap">
+      <div className="footer-main"><div><Link href="/" className="brand"><span>Arvessó</span><span className="brand-descriptor">FRAGRANCES</span></Link><p>Independent fragrance, thoughtfully selected. From Aotearoa, for wherever you are.</p><a className="footer-social" href={STORE_INSTAGRAM} target="_blank" rel="noreferrer">Instagram</a></div>
+        <div className="footer-links"><div><span className="eyebrow">Explore</span><Link href="/shop">Fragrance</Link><Link href="/samples">Samples</Link><Link href="/requests">Requests</Link><a href={`${basePath || ''}/#our-story`}>Our story</a><a href={`${basePath || ''}/#approach`}>Our approach</a></div><div><span className="eyebrow">Help & information</span><Link href="/contact">Contact</Link><Link href="/report">Report a problem</Link><Link href="/shipping">Shipping</Link><Link href="/returns">Returns</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/cart">Your bag</Link><Show when="signed-in"><Link href="/account">Account</Link><AdminStudioLink label="Store admin" testId="link-footer-store-admin"/></Show><Show when="signed-out"><Link href="/sign-in">Sign in</Link></Show></div></div></div>
+      <div className="footer-bottom"><span>© {new Date().getFullYear()} Arvessó Fragrances</span><span>Made for the considered everyday · Aotearoa New Zealand</span></div>
+    </div></footer>
+  </>;
 }
 
 type StoreInfoPageKey = 'contact' | 'shipping' | 'returns' | 'privacy' | 'terms';
@@ -1046,7 +1058,96 @@ function ProductPageView({ cart }: { cart: CartApi }) {
       <div className="detail-notes"><div><span>Audience</span><strong>{product.audience}</strong></div>{product.concentration && <div><span>Concentration</span><strong>{product.concentration}</strong></div>}{product.scentFamily && <div><span>Scent family</span><strong>{product.scentFamily}</strong></div>}{product.notes?.length ? <div><span>Notes</span><strong>{product.notes.join(' · ')}</strong></div>:null}</div>
     </div></div>
     <ProductFeedback key={product.slug} slug={product.slug}/>
+    <FragranceRails product={product}/>
   </main>;
+}
+
+const VIEWED_KEY = 'arvesso-viewed';
+
+function rememberFragrance(product: Product) {
+  const bottles = bottleVariants(product);
+  const cheapest = [...bottles].sort((a, b) => a.priceMinor - b.priceMinor)[0];
+  const entry = { id: product.id, slug: product.slug, name: product.name, brand: product.brand, imageUrl: product.imageUrl, scentFamily: product.scentFamily ?? '', audience: product.audience, priceMinor: cheapest?.priceMinor ?? 0, size: cheapest?.size ?? '', sku: cheapest?.sku ?? `REMEMBER-${product.id}` };
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(VIEWED_KEY) || '[]');
+    const previous = Array.isArray(saved) ? saved.filter((item): item is typeof entry => !!item && typeof item === 'object' && 'slug' in item && typeof item.slug === 'string') : [];
+    localStorage.setItem(VIEWED_KEY, JSON.stringify([entry, ...previous.filter((item) => item.slug !== product.slug)].slice(0, 12)));
+  } catch { /* a private browser can refuse storage; the page still works */ }
+}
+
+function rememberedProducts(currentSlug: string): Product[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(VIEWED_KEY) || '[]');
+    if (!Array.isArray(saved)) return [];
+    return saved.flatMap((item) => {
+      if (!item || typeof item !== 'object' || !('slug' in item) || item.slug === currentSlug) return [];
+      const row = item as { id?: number; slug?: string; name?: string; brand?: string; imageUrl?: string | null; scentFamily?: string; audience?: string; priceMinor?: number; size?: string; sku?: string };
+      if (typeof row.slug !== 'string' || typeof row.name !== 'string' || typeof row.brand !== 'string') return [];
+      return [{
+        id: row.id ?? 0,
+        slug: row.slug,
+        name: row.name,
+        brand: row.brand,
+        description: '',
+        audience: row.audience || 'Unisex',
+        concentration: null,
+        scentFamily: row.scentFamily || null,
+        notes: [],
+        imageUrl: row.imageUrl ?? null,
+        imageUrls: [],
+        status: 'published' as const,
+        featured: false,
+        bestseller: false,
+        variants: [{ id: row.id ?? 0, size: row.size || '', sku: row.sku || `REMEMBER-${row.slug}`, priceMinor: row.priceMinor ?? 0, stock: 1 }],
+        createdAt: new Date(0).toISOString(),
+      }];
+    });
+  } catch {
+    return [];
+  }
+}
+
+function FragranceRail({ title, products }: { title: string; products: Product[] }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  if (!products.length) return null;
+  const move = (direction: number) => {
+    const node = scroller.current;
+    if (!node) return;
+    node.scrollBy({ left: direction * Math.max(node.clientWidth * 0.8, 220), behavior: 'smooth' });
+  };
+  return <section className="relate scroll-reveal" aria-label={title}>
+    <div className="relate-top"><h2>{title}</h2></div>
+    <div className="relate-window">
+      <button type="button" className="relate-nav prev" aria-label={`Previous ${title}`} onClick={() => move(-1)}><ArrowLeft size={16}/></button>
+      <div className="relate-scroller" ref={scroller}>
+        {products.map((item, index) => <div className="relate-slide" key={item.slug} style={{ animationDelay: `${index * 70}ms` }}><ProductCard product={item}/></div>)}
+      </div>
+      <button type="button" className="relate-nav next" aria-label={`Next ${title}`} onClick={() => move(1)}><ArrowRight size={16}/></button>
+    </div>
+  </section>;
+}
+
+function FragranceRails({ product }: { product: Product }) {
+  const byBrand = useGetProducts({ brand: product.brand, pageSize: 12, sort: 'name' });
+  const byAudience = useGetProducts({ audience: product.audience.toLowerCase(), pageSize: 12, sort: 'newest' });
+  const [viewed, setViewed] = useState<Product[]>([]);
+  useEffect(() => {
+    rememberFragrance(product);
+    setViewed(rememberedProducts(product.slug));
+  }, [product]);
+  const suggestions = useMemo(() => {
+    const seen = new Set<number>([product.id]);
+    const take = (items?: Product[]) => (items ?? []).filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+    return [...take(byBrand.data?.items), ...take(byAudience.data?.items)].slice(0, 12);
+  }, [byBrand.data, byAudience.data, product.id]);
+  return <>
+    <FragranceRail title="You may also like" products={suggestions}/>
+    <FragranceRail title="Recently viewed" products={viewed}/>
+  </>;
 }
 
 type FragranceFeedback = {
