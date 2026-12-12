@@ -319,6 +319,7 @@ function Footer() {
       </div>
     </div>
     <div className="wrap footer-base">
+      <span className="footer-base-spacer" aria-hidden="true" />
       <PayMarks />
       <a className="footer-social" href={STORE_INSTAGRAM} target="_blank" rel="noreferrer" aria-label="Instagram"><Instagram size={16}/></a>
     </div>
