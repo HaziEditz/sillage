@@ -260,17 +260,16 @@ function AccountControls() {
 
 function Footer() {
   return <>
-    <section className="our-story scroll-reveal" id="our-story">
-      <div className="wrap our-story-inner">
-        <div><span className="eyebrow">Our story</span><h2>Real bottles, chosen with care.</h2></div>
-        <div className="our-story-copy">
-          <p>Arvessó began in Aotearoa because a fragrance should be the bottle it says it is. Before anything is listed, we match the house, the name, the concentration and the size. If those do not agree, it does not go on the shelf.</p>
-          <p>The photograph is of the bottle we are selling. The notes follow that fragrance, so you can read what you are choosing before it is sent. We would rather leave a name off the edit than offer something we cannot stand behind.</p>
-          <p>The price is set against what that same bottle sells for in New Zealand, then kept plain. What arrives is a genuine bottle, in the size on the page, packed and sent from here.</p>
-        </div>
+    <footer className="footer">
+    <section className="footer-story" id="our-story">
+      <div className="wrap">
+        <h2>Our story</h2>
+        <p><strong>Arvessó</strong> is an independent fragrance edit in Aotearoa New Zealand. A bottle is listed only when the house, the name, the concentration and the size are the real ones.</p>
+        <p>We are based here, and the photograph is of the bottle we are selling. The price is set against what that same bottle sells for in New Zealand. We would rather leave a name off the edit than offer something we cannot stand behind.</p>
+        <p className="footer-promise"><strong>We only sell genuine, authentic bottles.</strong></p>
       </div>
     </section>
-    <footer className="footer"><div className="wrap">
+    <div className="wrap">
       <div className="footer-main"><div><Link href="/" className="brand"><span>Arvessó</span><span className="brand-descriptor">FRAGRANCES</span></Link><p>Independent fragrance, thoughtfully selected. From Aotearoa, for wherever you are.</p><a className="footer-social" href={STORE_INSTAGRAM} target="_blank" rel="noreferrer">Instagram</a></div>
         <div className="footer-links"><div><span className="eyebrow">Explore</span><Link href="/shop">Fragrance</Link><Link href="/samples">Samples</Link><Link href="/requests">Requests</Link><a href={`${basePath || ''}/#our-story`}>Our story</a><a href={`${basePath || ''}/#approach`}>Our approach</a></div><div><span className="eyebrow">Help & information</span><Link href="/contact">Contact</Link><Link href="/report">Report a problem</Link><Link href="/shipping">Shipping</Link><Link href="/returns">Returns</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/cart">Your bag</Link><Show when="signed-in"><Link href="/account">Account</Link><AdminStudioLink label="Store admin" testId="link-footer-store-admin"/></Show><Show when="signed-out"><Link href="/sign-in">Sign in</Link></Show></div></div></div>
       <div className="footer-bottom"><span>© {new Date().getFullYear()} Arvessó Fragrances</span><span>Made for the considered everyday · Aotearoa New Zealand</span></div>
