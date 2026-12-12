@@ -626,6 +626,9 @@ function norm(value: string) {
 
 function prepareKey(value: string) {
   return norm(value
+    .replace(/\belxiri\b|\belixer\b|\belixr\b|\belxir\b/gi, 'elixir')
+    .replace(/\b\d+\s*mls\b/gi, ' ')
+    .replace(/\b\d+\s*ls\b/gi, ' ')
     .replace(/\b\d+\s*ml\b/gi, ' ')
     .replace(/\b(edp|edt|edc|eau de parfum|eau de toilette|eau de cologne|parfum intense|extrait)\b/gi, ' ')
     .replace(/\bmfk\b/gi, ' maison francis kurkdjian ')
@@ -669,9 +672,15 @@ function editDistance(a: string, b: string) {
   return rows[a.length][b.length];
 }
 
+export function bottleSizes(input: string): string[] {
+  const text = input.replace(/\b(\d+)\s*mls\b/gi, '$1 ml').replace(/\b(\d+)\s*ls\b/gi, '$1 ml');
+  const sizes = [...text.matchAll(/\b(\d+)\s*ml\b/gi)].map((match) => Number(match[1])).filter((amount) => amount >= 5 && amount <= 300);
+  const unique = [...new Set(sizes.map((amount) => `${amount}ml`))];
+  return unique.length ? unique : ['100ml'];
+}
+
 export function lookupFragrance(input: string): { fact: FragranceFact; size: string } | null {
-  const sizeMatch = input.match(/\b(\d+)\s*ml\b/i);
-  const size = sizeMatch ? `${sizeMatch[1]}ml` : '100ml';
+  const size = bottleSizes(input)[0];
   const keys = [norm(input.replace(/\b\d+\s*ml\b/gi, ' ').replace(/^add\s+/i, '')), prepareKey(input)].filter((key, index, all) => key.length > 1 && all.indexOf(key) === index);
   if (!keys.length && norm(input) !== 'y') return null;
   if (norm(input) === 'y') keys.push('y');

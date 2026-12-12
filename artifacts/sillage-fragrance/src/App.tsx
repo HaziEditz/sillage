@@ -17,7 +17,7 @@ import {
 } from '@workspace/api-client-react';
 import type { CheckoutInput, Order, Product, ProductInput, ProductUpdate, ProductVariant } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
-import { lookupFragrance } from '@/fragrance-facts';
+import { bottleSizes, lookupFragrance } from '@/fragrance-facts';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
@@ -1921,6 +1921,8 @@ function BulkAdd({ onClose }: { onClose: () => void }) {
   </form>;
 }
 
+type PreparedSize = { size: string; sku: string; price: string; stock: string };
+
 type PreparedFragrance = {
   key: string;
   known: boolean;
@@ -1931,11 +1933,9 @@ type PreparedFragrance = {
   concentration: string;
   scentFamily: string;
   notes: string[];
-  size: string;
-  sku: string;
-  price: string;
-  stock: string;
+  sizes: PreparedSize[];
   imageUrl: string;
+  productId?: number;
   already: '' | 'shop' | 'list';
 };
 
@@ -1964,7 +1964,12 @@ function fragranceCode(brand: string, name: string, size: string) {
 
 function shopTitle(row: PreparedFragrance) {
   const concentration = shopConcentration(row.concentration).title;
-  return `${row.brand} ${row.name} ${concentration} ${row.size}`.replace(/\s+/g, ' ').trim();
+  const size = row.sizes.length === 1 ? row.sizes[0].size : '';
+  return `${row.brand} ${row.name} ${concentration} ${size}`.replace(/\s+/g, ' ').trim();
+}
+
+function sizeAmount(size: string) {
+  return size.match(/(\d+)/)?.[1] ?? size.trim().toLowerCase();
 }
 
 function listNotes(notes: string[]) {
@@ -2011,8 +2016,9 @@ function describePrepared(item: PreparedFragrance) {
 function prepareList(value: string): PreparedFragrance[] {
   return value.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 20).map((query, index) => {
     const found = lookupFragrance(query);
-    if (!found) return { key: `${index}-${query}`, known: false, already: '' as const, query, name: query, brand: '', audience: '', concentration: '', scentFamily: '', notes: [], size: '100ml', sku: '', price: '', stock: '', imageUrl: '' };
-    return { key: `${index}-${found.fact.brand}-${found.fact.name}`, known: true, already: '' as const, query, name: found.fact.name, brand: found.fact.brand, audience: found.fact.audience, concentration: found.fact.concentration, scentFamily: found.fact.scentFamily, notes: found.fact.notes, size: found.size, sku: fragranceCode(found.fact.brand, found.fact.name, found.size), price: '', stock: '', imageUrl: '' };
+    if (!found) return { key: `${index}-${query}`, known: false, already: '' as const, query, name: query, brand: '', audience: '', concentration: '', scentFamily: '', notes: [], sizes: [], imageUrl: '' };
+    const sizes = bottleSizes(query).map((size) => ({ size, sku: fragranceCode(found.fact.brand, found.fact.name, size), price: '', stock: '' }));
+    return { key: `${index}-${found.fact.brand}-${found.fact.name}`, known: true, already: '' as const, query, name: found.fact.name, brand: found.fact.brand, audience: found.fact.audience, concentration: found.fact.concentration, scentFamily: found.fact.scentFamily, notes: found.fact.notes, sizes, imageUrl: '' };
   });
 }
 
@@ -2025,42 +2031,73 @@ function StudioPrompt() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const setRow = (key: string, field: 'price' | 'stock' | 'imageUrl', value: string) => setRows((current) => current.map((row) => row.key === key ? { ...row, [field]: value } : row));
+  const setImage = (key: string, imageUrl: string) => setRows((current) => current.map((row) => row.key === key ? { ...row, imageUrl } : row));
+  const setSize = (key: string, index: number, field: 'price' | 'stock', value: string) => setRows((current) => current.map((row) => row.key === key ? { ...row, sizes: row.sizes.map((size, sizeIndex) => sizeIndex === index ? { ...size, [field]: value } : size) } : row));
   const prepare = () => {
     setError('');
     setMessage('');
-    const seen = new Set<string>();
-    const next = prepareList(list).map((row) => {
-      const onShop = row.known && (products ?? []).some((product) => {
+    const grouped: PreparedFragrance[] = [];
+    const byFragrance = new Map<string, number>();
+    const skipped: string[] = [];
+    for (const row of prepareList(list)) {
+      if (!row.known) { grouped.push(row); continue; }
+      const label = `${row.brand}|${row.name}`;
+      const shop = (products ?? []).find((product) => {
         const found = lookupFragrance(`${product.brand} ${product.name}`);
         return found?.fact.name === row.name && found.fact.brand === row.brand;
       });
-      const label = `${row.brand}|${row.name}`;
-      const already: PreparedFragrance['already'] = !row.known ? '' : onShop ? 'shop' : seen.has(label) ? 'list' : '';
-      if (row.known) seen.add(label);
-      return { ...row, already };
-    });
-    const used = new Set((products ?? []).flatMap((product) => product.variants.map((variant) => variant.sku.toLowerCase())));
-    const coded = next.map((row) => {
-      if (!row.known || row.already) return row;
-      let code = row.sku;
-      let extra = 2;
-      while (used.has(code.toLowerCase())) {
-        code = `${row.sku}-${extra}`;
-        extra += 1;
+      const stocked = new Set((shop?.variants ?? []).filter((variant) => !variant.sku.startsWith('SAMPLE-')).map((variant) => sizeAmount(variant.size)));
+      const hostIndex = byFragrance.get(label);
+      const host = hostIndex == null ? null : grouped[hostIndex];
+      const fresh = row.sizes.filter((size) => {
+        const amount = sizeAmount(size.size);
+        if (stocked.has(amount)) return false;
+        if (host?.sizes.some((item) => sizeAmount(item.size) === amount)) {
+          skipped.push(`${row.name} ${size.size}`);
+          return false;
+        }
+        return true;
+      });
+      if (!fresh.length) {
+        if (host) continue;
+        grouped.push({ ...row, already: stocked.size ? 'shop' : 'list', sizes: row.sizes });
+        byFragrance.set(label, grouped.length - 1);
+        continue;
       }
-      used.add(code.toLowerCase());
-      return { ...row, sku: code };
+      if (host) {
+        if (host.already) {
+          host.already = '';
+          host.productId = shop?.id;
+          host.sizes = fresh;
+        } else host.sizes.push(...fresh);
+        continue;
+      }
+      grouped.push({ ...row, sizes: fresh, productId: shop?.id, already: '' });
+      byFragrance.set(label, grouped.length - 1);
+    }
+    const used = new Set((products ?? []).flatMap((product) => product.variants.map((variant) => variant.sku.toLowerCase())));
+    const coded = grouped.map((row) => {
+      if (!row.known || row.already) return row;
+      const sizes = row.sizes.map((size) => {
+        let code = size.sku;
+        let extra = 2;
+        while (used.has(code.toLowerCase())) {
+          code = `${size.sku}-${extra}`;
+          extra += 1;
+        }
+        used.add(code.toLowerCase());
+        return { ...size, sku: code };
+      });
+      return { ...row, sizes };
     });
     if (!coded.length) { setError('Paste at least one fragrance name.'); return; }
     setRows(coded);
     const unknown = coded.filter((row) => !row.known).map((row) => row.query);
     const added = coded.filter((row) => row.already === 'shop').map((row) => `${row.name} by ${row.brand}`);
-    const repeated = coded.filter((row) => row.already === 'list').map((row) => `${row.name} by ${row.brand}`);
     const warnings = [
       unknown.length ? (unknown.length === coded.length ? `None of these are recognised: ${unknown.join(', ')}. Check the spelling, or add them with Add fragrance.` : `Not recognised: ${unknown.join(', ')}. ${unknown.length === 1 ? 'That one was' : 'Those were'} left out. The others can still be added.`) : '',
       added.length ? `Already on the shop: ${added.join(', ')}. ${added.length === 1 ? 'It was' : 'They were'} left out so it is not added twice.` : '',
-      repeated.length ? `Repeated in this list: ${repeated.join(', ')}.` : '',
+      skipped.length ? `Repeated in this list: ${[...new Set(skipped)].join(', ')}.` : '',
     ].filter(Boolean);
     if (warnings.length) {
       setError(warnings.join(' '));
@@ -2073,8 +2110,8 @@ function StudioPrompt() {
     setMessage('');
     const known = rows.filter((row) => row.known && !row.already);
     if (!known.length) { setError(rows.some((row) => row.already === 'shop') ? 'Those fragrances are already on the shop.' : 'None of those names were recognised. Check the spelling and prepare the list again.'); return; }
-    if (known.some((row) => !row.price.trim() || !row.stock.trim() || !row.imageUrl.trim())) {
-      setError('Each recognised fragrance needs a price, a quantity, and a photo link.');
+    if (known.some((row) => row.sizes.some((size) => !size.price.trim() || !size.stock.trim()) || (!row.productId && !row.imageUrl.trim()))) {
+      setError('Each size needs a price and a quantity. A new fragrance also needs a photo link.');
       return;
     }
     setBusy(true);
@@ -2084,7 +2121,7 @@ function StudioPrompt() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         status,
-        items: known.map((row, index) => ({ row: index + 1, name: shopTitle(row), brand: row.brand, audience: row.audience, size: row.size, sku: row.sku.trim(), price: row.price.replace(/[^0-9.]/g, ''), stock: row.stock.trim(), description: describePrepared(row), concentration: shopConcentration(row.concentration).field, scentFamily: shopFamily(row.scentFamily), notes: row.notes, imageUrl: row.imageUrl.trim(), imageUrls: [] })),
+        items: known.map((row, index) => ({ row: index + 1, productId: row.productId, name: shopTitle(row), brand: row.brand, audience: row.audience, description: describePrepared(row), concentration: shopConcentration(row.concentration).field, scentFamily: shopFamily(row.scentFamily), notes: row.notes, imageUrl: row.imageUrl.trim(), imageUrls: [], variants: row.sizes.map((size) => ({ size: size.size, sku: size.sku.trim(), price: size.price.replace(/[^0-9.]/g, ''), stock: size.stock.trim() })) })),
       }),
     });
     const body: unknown = await response.json().catch(() => null);
@@ -2101,22 +2138,27 @@ function StudioPrompt() {
     if (!result?.errors?.length) { setList(''); setRows([]); }
   };
   return <form className="admin-form" onSubmit={(event) => void run(event)}>
-    <div className="wide"><span className="eyebrow">Studio list</span><p className="product-size" style={{margin:'6px 0 0'}}>Paste one fragrance per line. The brand, description, notes, scent family, concentration and code are filled in. You add the price, quantity and photo.</p></div>
+    <div className="wide"><span className="eyebrow">Studio list</span><p className="product-size" style={{margin:'6px 0 0'}}>Paste one fragrance per line. Sizes on the same line, such as 100ml and 120ml, become sizes of that one bottle. You add the price and quantity for each size, and one photo.</p></div>
     <label className="wide">Fragrances to add<textarea className="textarea" rows={6} value={list} onChange={(event) => setList(event.target.value)} placeholder={'Lattafa Khamrah\nRasasi Hawas Ice\nYves Saint Laurent Y'} data-testid="input-studio-prompt"/></label>
     <div className="wide admin-actions"><button type="button" className="button button-outline button-small" onClick={prepare} data-testid="button-prepare-list">Prepare the list</button></div>
     {rows.map((row) => <div className={`prompt-card wide${row.known ? '' : ' unknown'}${row.already ? ' already' : ''}`} key={row.key}>
       {row.already ? <p><strong>{row.already === 'shop' ? 'Already on the shop' : 'Repeated in this list'}: {shopTitle(row)}</strong></p> : row.known ? <>
         <p className="product-brand">{row.brand}</p>
         <h3 className="product-name">{shopTitle(row)}</h3>
-        <p className="product-size">{row.sku}</p>
         <p className="product-size">{shopFamily(row.scentFamily) || row.audience}</p>
+        {row.productId && <p className="product-size">These sizes are added to the bottle already on the shop.</p>}
         <p className="product-size">{row.notes.join(' · ')}</p>
         <p className="detail-description" style={{maxWidth:'none', marginTop:8}}>{describePrepared(row)}</p>
-        <div className="prompt-fields">
-          <input className="field" value={row.price} onChange={(event) => setRow(row.key, 'price', event.target.value)} placeholder="Price" inputMode="decimal" aria-label={`Price for ${row.name}`}/>
-          <input className="field" value={row.stock} onChange={(event) => setRow(row.key, 'stock', event.target.value)} placeholder="Quantity" inputMode="numeric" aria-label={`Quantity for ${row.name}`}/>
-          <input className="field" value={row.imageUrl} onChange={(event) => setRow(row.key, 'imageUrl', event.target.value)} placeholder="Photo link https://…" aria-label={`Photo for ${row.name}`}/>
+        <div className="prompt-sizes">
+          {row.sizes.map((size, index) => <div className="prompt-size" key={size.sku}>
+            <p className="product-size">{size.size} · {size.sku}</p>
+            <div className="prompt-fields">
+              <input className="field" value={size.price} onChange={(event) => setSize(row.key, index, 'price', event.target.value)} placeholder="Price" inputMode="decimal" aria-label={`Price for ${row.name} ${size.size}`}/>
+              <input className="field" value={size.stock} onChange={(event) => setSize(row.key, index, 'stock', event.target.value)} placeholder="Quantity" inputMode="numeric" aria-label={`Quantity for ${row.name} ${size.size}`}/>
+            </div>
+          </div>)}
         </div>
+        {!row.productId && <input className="field" value={row.imageUrl} onChange={(event) => setImage(row.key, event.target.value)} placeholder="Photo link https://…" aria-label={`Photo for ${row.name}`}/>}
       </> : <p><strong>Not recognised: {row.query}</strong></p>}
     </div>)}
     {!!rows.some((row) => row.known && !row.already) && <>

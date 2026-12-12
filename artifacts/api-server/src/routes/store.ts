@@ -1222,6 +1222,33 @@ router.post("/admin/products", requireAdmin, async (req, res): Promise<void> => 
   }
 });
 
+function readBulkVariants(item: { size?: unknown; sku?: unknown; price?: unknown; stock?: unknown; variants?: unknown }) {
+  const raw = Array.isArray(item.variants) && item.variants.length
+    ? item.variants
+    : [{ size: item.size, sku: item.sku, price: item.price, stock: item.stock }];
+  const variants: { size: string; sku: string; priceMinor: number; stock: number }[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") return { error: "Check each size." };
+    const row = entry as { size?: unknown; sku?: unknown; price?: unknown; stock?: unknown };
+    const size = typeof row.size === "string" ? row.size.trim() : "";
+    const sku = typeof row.sku === "string" ? row.sku.trim() : "";
+    const priceRaw = typeof row.price === "string" ? row.price.trim() : row.price;
+    const priceMinor = Math.round(Number(priceRaw) * 100);
+    const stock = Number(row.stock);
+    if (!size || !sku) return { error: "Each size needs a size and a code." };
+    if (isSampleSku(sku)) return { error: "Sample codes are kept automatically. Use a bottle code." };
+    if (priceRaw === "" || priceRaw == null || !Number.isInteger(priceMinor) || priceMinor < 0 || !Number.isInteger(stock) || stock < 0) {
+      return { error: "Enter a price like 95.00 and a whole number for stock on each size." };
+    }
+    variants.push({ size, sku, priceMinor, stock });
+  }
+  if (!variants.length) return { error: "Add at least one size." };
+  if (new Set(variants.map((variant) => variant.sku.toLowerCase())).size !== variants.length) {
+    return { error: "Each size needs its own code." };
+  }
+  return { variants };
+}
+
 router.post("/admin/products/bulk", requireAdmin, async (req, res): Promise<void> => {
   const status = req.body?.status === "published" ? "published" : "draft";
   const raw = Array.isArray(req.body?.items) ? req.body.items : null;
@@ -1241,46 +1268,45 @@ router.post("/admin/products/bulk", requireAdmin, async (req, res): Promise<void
     const name = typeof item?.name === "string" ? item.name.trim() : "";
     const brand = typeof item?.brand === "string" ? item.brand.trim() : "";
     const audience = typeof item?.audience === "string" ? item.audience.trim() : "";
-    const size = typeof item?.size === "string" ? item.size.trim() : "";
-    const sku = typeof item?.sku === "string" ? item.sku.trim() : "";
-    const priceRaw = typeof item?.price === "string" ? item.price.trim() : item?.price;
-    const priceMinor = Math.round(Number(priceRaw) * 100);
-    const stock = Number(item?.stock);
-    if (!name || !brand || !audience || !size || !sku) {
-      errors.push({ row, error: "Name, brand, audience, size and code are required." });
+    const parsedVariants = readBulkVariants(item ?? {});
+    if ("error" in parsedVariants) {
+      errors.push({ row, error: parsedVariants.error });
       continue;
     }
-    if (priceRaw === "" || priceRaw == null) {
-      errors.push({ row, error: "Enter a price like 95.00." });
+    const variants = parsedVariants.variants;
+    if (!name || !brand || !audience) {
+      errors.push({ row, error: "Name, brand and audience are required." });
       continue;
     }
-    if (isSampleSku(sku)) {
-      errors.push({ row, error: "Sample codes are kept automatically. Use a bottle code." });
-      continue;
-    }
-    if (!Number.isInteger(priceMinor) || priceMinor < 0 || !Number.isInteger(stock) || stock < 0) {
-      errors.push({ row, error: "Enter a price like 95.00 and a whole number for stock." });
-      continue;
-    }
-    const key = sku.toLowerCase();
-    if (seen.has(key)) {
+    const repeatedCode = variants.find((variant) => seen.has(variant.sku.toLowerCase()));
+    if (repeatedCode) {
       errors.push({ row, error: "That code is repeated in this list." });
       continue;
     }
-    seen.add(key);
-    const [existing] = await db
-      .select({ id: productsTable.id })
-      .from(productsTable)
-      .where(ilike(productsTable.name, name))
-      .limit(1);
-    if (existing) {
-      errors.push({ row, error: `${name} is already on the shop.` });
-      continue;
+    for (const variant of variants) seen.add(variant.sku.toLowerCase());
+    const productId = Number(item?.productId);
+    const addingSizes = Number.isInteger(productId) && productId > 0;
+    if (!addingSizes) {
+      const [existing] = await db
+        .select({ id: productsTable.id })
+        .from(productsTable)
+        .where(ilike(productsTable.name, name))
+        .limit(1);
+      if (existing) {
+        errors.push({ row, error: `${name} is already on the shop.` });
+        continue;
+      }
     }
     const baseSlug = slugify(name) || `fragrance-${randomUUID().slice(0, 8)}`;
     const slug = `${baseSlug}-${randomUUID().slice(0, 6)}`;
     try {
       await db.transaction(async (tx) => {
+        if (addingSizes) {
+          const [product] = await tx.select({ id: productsTable.id, name: productsTable.name }).from(productsTable).where(eq(productsTable.id, productId)).limit(1);
+          if (!product) throw new Error("missing");
+          await tx.insert(productVariantsTable).values(variants.map((variant) => ({ productId: product.id, ...variant })));
+          return;
+        }
         const imageUrl = httpsPhoto(item?.imageUrl);
         const imageUrls = Array.isArray(item?.imageUrls) ? item.imageUrls.map(httpsPhoto).filter((url): url is string => Boolean(url) && url !== imageUrl).slice(0, 8) : [];
         if ((item?.imageUrl || (Array.isArray(item?.imageUrls) && item.imageUrls.length)) && !imageUrl && imageUrls.length === 0) {
@@ -1302,19 +1328,14 @@ router.post("/admin/products/bulk", requireAdmin, async (req, res): Promise<void
           imageUrl,
           imageUrls,
         }).returning();
-        await tx.insert(productVariantsTable).values({
-          productId: product.id,
-          size,
-          sku,
-          priceMinor,
-          stock,
-        });
+        await tx.insert(productVariantsTable).values(variants.map((variant) => ({ productId: product.id, ...variant })));
       });
       created.push(name);
     } catch (error) {
       const duplicate = /23505|unique|duplicate/i.test(JSON.stringify(error));
       const photo = error instanceof Error && error.message === "photo";
-      errors.push({ row, error: photo ? "The photo needs a full link starting with https://." : duplicate ? "That code is already used on another fragrance." : "Could not save this row." });
+      const missing = error instanceof Error && error.message === "missing";
+      errors.push({ row, error: missing ? "That fragrance is no longer on the shop." : photo ? "The photo needs a full link starting with https://." : duplicate ? "That code is already used on another fragrance." : "Could not save this row." });
     }
   }
   res.status(created.length ? 201 : 400).json({ created: created.length, names: created, errors });
