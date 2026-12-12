@@ -174,8 +174,8 @@ button { cursor: pointer; }
 .pay-marks { justify-self: center; }
 .footer-base .footer-social { justify-self: end; }
 .pay-marks { display: flex; flex-wrap: wrap; gap: 8px; }
-.pay-marks span { display: inline-flex; align-items: center; height: 28px; padding: 0 8px; border-radius: 4px; background: #fff; }
-.pay-marks svg { display: block; height: 16px; width: auto; }
+.pay-mark { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px 0 8px; border-radius: 6px; background: #fff; color: #1a1a1a; font-size: 12px; font-weight: 650; letter-spacing: -.01em; line-height: 1; }
+.pay-mark svg { display: block; height: 16px; width: auto; flex: none; }
 .relate { margin: 28px 0 10px; }
 .relate-top h2 { font: 400 clamp(28px, 3vw, 40px)/1.1 var(--app-font-serif); letter-spacing: -.03em; margin: 0 0 18px; }
 .relate-window { position: relative; }

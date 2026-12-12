@@ -261,12 +261,12 @@ function AccountControls() {
 
 function PayMarks() {
   return <div className="pay-marks" aria-label="PayPal, Visa, Mastercard, American Express, Apple Pay, and Klarna">
-    <span title="PayPal"><svg viewBox="0 0 48 16" aria-hidden="true"><text x="0" y="13" fill="#003087" fontFamily="Arial, sans-serif" fontSize="13" fontWeight="700" fontStyle="italic">Pay</text><text x="22" y="13" fill="#009cde" fontFamily="Arial, sans-serif" fontSize="13" fontWeight="700" fontStyle="italic">Pal</text></svg></span>
-    <span title="Visa"><svg viewBox="0 0 48 16" aria-hidden="true"><text x="2" y="13" fill="#1a1f71" fontFamily="Arial, sans-serif" fontSize="15" fontWeight="700" fontStyle="italic">VISA</text></svg></span>
-    <span title="Mastercard"><svg viewBox="0 0 36 16" aria-hidden="true"><circle cx="13" cy="8" r="6" fill="#eb001b"/><circle cx="23" cy="8" r="6" fill="#f79e1b"/><path d="M18 3.4a6 6 0 0 1 0 9.2 6 6 0 0 1 0-9.2z" fill="#ff5f00"/></svg></span>
-    <span title="American Express"><svg viewBox="0 0 40 16" aria-hidden="true"><rect width="40" height="16" rx="2" fill="#2e77bc"/><text x="20" y="11" textAnchor="middle" fill="#fff" fontFamily="Arial, sans-serif" fontSize="7" fontWeight="700">AMEX</text></svg></span>
-    <span title="Apple Pay"><svg viewBox="0 0 58 16" aria-hidden="true"><text x="2" y="12" fill="#111" fontFamily="Arial, sans-serif" fontSize="11" fontWeight="600">Apple Pay</text></svg></span>
-    <span title="Klarna"><svg viewBox="0 0 52 16" aria-hidden="true"><text x="2" y="12" fill="#0a0b09" fontFamily="Arial, sans-serif" fontSize="12" fontWeight="700">Klarna</text></svg></span>
+    <span className="pay-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#003087" d="M8.2 5.2h4.8c2.2 0 3.6 1.1 3.4 2.9-.3 2.2-2 3.3-4.1 3.3H10l-.7 4.2H7.2l1-11.4z"/><path fill="#009cde" d="M9.6 6.8h4c1.5 0 2.4.8 2.2 2-.2 1.5-1.4 2.3-2.9 2.3H11l-.4 2.6H8.6l1-6.9z"/></svg>PayPal</span>
+    <span className="pay-mark"><svg viewBox="0 0 36 16" aria-hidden="true"><text x="1" y="13" fill="#1a1f71" fontFamily="Arial, sans-serif" fontSize="14" fontWeight="700" fontStyle="italic">VISA</text></svg>Visa</span>
+    <span className="pay-mark"><svg viewBox="0 0 28 16" aria-hidden="true"><circle cx="10" cy="8" r="6" fill="#eb001b"/><circle cx="18" cy="8" r="6" fill="#f79e1b"/><path d="M14 3.3a6 6 0 0 1 0 9.4 6 6 0 0 1 0-9.4z" fill="#ff5f00"/></svg>Mastercard</span>
+    <span className="pay-mark"><svg viewBox="0 0 22 16" aria-hidden="true"><rect width="22" height="16" rx="2" fill="#2e77bc"/><text x="11" y="11" textAnchor="middle" fill="#fff" fontFamily="Arial, sans-serif" fontSize="6.5" fontWeight="700">AMEX</text></svg>Amex</span>
+    <span className="pay-mark"><svg viewBox="0 0 16 18" aria-hidden="true"><path fill="#111" d="M12.6 6.4c-.7.8-1.8 1.4-2.9 1.3-.1-1.1.4-2.3 1-3 .7-.8 1.9-1.4 2.8-1.4.1 1.2-.3 2.3-.9 3.1zM13.4 8.1c-1.6-.1-3 .9-3.7.9s-1.9-0.9-3.2-.8c-1.6 0-3.1 1-4 2.4-1.7 2.9-.4 7.3 1.2 9.7.8 1.2 1.7 2.5 3 2.4 1.2 0 1.6-.7 3-.7s1.8.7 3.1.7 2-.1 2.8-1.3c1.1-1.5 1.5-3 1.5-3.1-.1 0-2.9-1.1-2.9-4.4 0-2.8 2.3-4.1 2.4-4.2-1.3-1.9-3.4-2.2-4.2-2.2z"/></svg>Apple Pay</span>
+    <span className="pay-mark"><svg viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="#ffa8cd"/><text x="8" y="12" textAnchor="middle" fill="#0a0b09" fontFamily="Arial, sans-serif" fontSize="11" fontWeight="700">K</text></svg>Klarna</span>
   </div>;
 }
 
