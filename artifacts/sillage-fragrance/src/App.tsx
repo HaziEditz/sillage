@@ -205,11 +205,24 @@ function AtelierBar() {
 }
 
 function Header({ cart }: { cart: CartApi }) {
-  return <div className="masthead">
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 20) setTucked(false);
+      else if (y > last + 8) setTucked(true);
+      else if (y < last - 8) setTucked(false);
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  return <div className={`masthead${tucked ? ' is-tucked' : ''}`}>
     <header className="header">
       <Link href="/" className="brand" data-testid="link-home"><span>Arvessó</span><span className="brand-descriptor">FRAGRANCES</span></Link>
       <nav className="nav-links" aria-label="Main navigation">
-        <Link href="/shop" data-testid="link-shop">Fragrance</Link><Link href="/samples" data-testid="link-samples">Samples</Link><a href={`${basePath || ''}/#approach`}>Our approach</a><Link href="/account" data-testid="link-account-navigation">Account</Link>
+        <Link href="/shop" data-testid="link-shop">Fragrance</Link><a href={`${basePath || ''}/#approach`}>Our approach</a><Link href="/account" data-testid="link-account-navigation">Account</Link>
         <Show when="signed-in"><AdminStudioLink label="Studio" testId="link-admin-navigation"/></Show>
       </nav>
       <div className="header-actions">
@@ -791,7 +804,30 @@ function HomePage() {
     </section>
     <section className="quiet-band scroll-reveal"><div className="wrap quiet-band-inner"><div><span className="eyebrow">An invitation to explore</span><h2>Fragrance is personal.<br/>Finding yours can be, too.</h2></div><div><p>Take your time with the notes, the materials and the feeling each fragrance leaves behind. We’re here for the discovery.</p><Link className="button button-outline" href="/shop">Browse all fragrances <ArrowRight size={14}/></Link></div></div></section>
     <div className="wrap service-strip scroll-reveal"><div className="service-item"><Truck size={17}/><b>Thoughtful delivery</b><p>Clear, careful shipping from New Zealand.</p></div><div className="service-item"><ShieldCheck size={17}/><b>Chosen with care</b><p>Real fragrance records and details, always.</p></div><div className="service-item"><CircleHelp size={17}/><b>Here to help</b><p>Guidance for your next considered scent.</p></div></div>
+    <HouseBoard/>
   </>;
+}
+
+function HouseBoard() {
+  const [brands, setBrands] = useState<string[]>([]);
+  useEffect(() => {
+    void fetch('/api/products/brands').then(async (response) => {
+      const body: unknown = await response.json().catch(() => null);
+      if (!response.ok || !Array.isArray(body)) return;
+      const names = [...new Map(body.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => [item.trim().toLowerCase(), item.trim()])).values()];
+      const preferred = ['Chanel', 'Dior', 'Yves Saint Laurent', 'Giorgio Armani', 'Versace', 'Prada', 'Hugo Boss', 'Jean Paul Gaultier', 'Rabanne', 'Ralph Lauren', 'Creed', 'Parfums de Marly', 'Valentino', 'Burberry', 'Gucci', 'Lattafa'];
+      const featured = preferred.filter((name) => names.some((item) => item.toLowerCase() === name.toLowerCase()));
+      const rest = names.filter((name) => !featured.some((item) => item.toLowerCase() === name.toLowerCase())).sort((a, b) => a.localeCompare(b));
+      setBrands([...featured, ...rest].slice(0, 16));
+    });
+  }, []);
+  if (!brands.length) return null;
+  return <section className="house-board wrap scroll-reveal">
+    <span className="eyebrow">The houses</span>
+    <h2>Our houses</h2>
+    <div className="house-tiles">{brands.map((name, index) => <Link className="house-tile" href={`/shop?brand=${encodeURIComponent(name)}`} key={name} style={{ animationDelay: `${index * 45}ms` }}>{name}</Link>)}</div>
+    <Link className="button button-outline" href="/shop">View all houses <ArrowRight size={14}/></Link>
+  </section>;
 }
 
 const CATALOG_PAGE_SIZE = 12;
