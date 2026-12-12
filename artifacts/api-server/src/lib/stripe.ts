@@ -22,9 +22,9 @@ export function stripeSecretKey() {
 }
 
 export function stripeKeyMode(key = stripeSecretKey()): StripeMode {
-  if (key.startsWith("sk_live_")) return "live";
-  if (key.startsWith("sk_test_")) return "test";
-  throw new Error("STRIPE_SECRET_KEY must be a Stripe secret key.");
+  if (key.startsWith("sk_live_") || key.startsWith("rk_live_")) return "live";
+  if (key.startsWith("sk_test_") || key.startsWith("rk_test_")) return "test";
+  throw new Error("STRIPE_SECRET_KEY must be a Stripe secret or restricted key.");
 }
 
 function appendForm(params: URLSearchParams, value: unknown, prefix: string) {
