@@ -29,6 +29,7 @@ export const productsTable = pgTable(
     status: text("status").notNull().default("draft"),
     featured: boolean("featured").notNull().default(false),
     bestseller: boolean("bestseller").notNull().default(false),
+    ribbon: text("ribbon"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

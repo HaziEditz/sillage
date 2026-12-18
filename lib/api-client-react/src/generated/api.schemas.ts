@@ -50,6 +50,8 @@ export interface Product {
   status: ProductStatus;
   featured: boolean;
   bestseller: boolean;
+  /** @nullable */
+  ribbon?: string | null;
   variants: ProductVariant[];
   createdAt: string;
 }
@@ -244,6 +246,7 @@ brand?: string;
 minPrice?: number;
 maxPrice?: number;
 inStock?: 'true';
+ribbon?: string;
 sort?: GetProductsSort;
 /**
  * @minimum 1

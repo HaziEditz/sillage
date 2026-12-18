@@ -34,6 +34,7 @@ export const GetProductsQueryParams = zod.object({
   "minPrice": zod.coerce.number().int().min(0).optional(),
   "maxPrice": zod.coerce.number().int().min(0).optional(),
   "inStock": zod.literal("true").optional(),
+  "ribbon": zod.string().optional(),
   "sort": zod.enum(['newest', 'price-asc', 'price-desc', 'name']).optional(),
   "page": zod.coerce.number().int().min(1).default(getProductsQueryPageDefault),
   "pageSize": zod.coerce.number().int().min(1).max(getProductsQueryPageSizeMax).default(getProductsQueryPageSizeDefault)
@@ -61,6 +62,7 @@ export const GetProductsResponse = zod.object({
   "status": zod.enum(['draft', 'published', 'archived']),
   "featured": zod.boolean(),
   "bestseller": zod.boolean(),
+  "ribbon": zod.string().nullable(),
   "variants": zod.array(zod.object({
   "id": zod.number().int(),
   "size": zod.string(),
@@ -106,6 +108,7 @@ export const GetProductResponse = zod.object({
   "status": zod.enum(['draft', 'published', 'archived']),
   "featured": zod.boolean(),
   "bestseller": zod.boolean(),
+  "ribbon": zod.string().nullable(),
   "variants": zod.array(zod.object({
   "id": zod.number().int(),
   "size": zod.string(),
@@ -176,6 +179,7 @@ export const GetAdminProductsResponseItem = zod.object({
   "status": zod.enum(['draft', 'published', 'archived']),
   "featured": zod.boolean(),
   "bestseller": zod.boolean(),
+  "ribbon": zod.string().nullable(),
   "variants": zod.array(zod.object({
   "id": zod.number().int(),
   "size": zod.string(),
@@ -250,6 +254,7 @@ export const CreateProductResponse = zod.object({
   "status": zod.enum(['draft', 'published', 'archived']),
   "featured": zod.boolean(),
   "bestseller": zod.boolean(),
+  "ribbon": zod.string().nullable(),
   "variants": zod.array(zod.object({
   "id": zod.number().int(),
   "size": zod.string(),
@@ -310,6 +315,7 @@ export const UpdateProductResponse = zod.object({
   "status": zod.enum(['draft', 'published', 'archived']),
   "featured": zod.boolean(),
   "bestseller": zod.boolean(),
+  "ribbon": zod.string().nullable(),
   "variants": zod.array(zod.object({
   "id": zod.number().int(),
   "size": zod.string(),

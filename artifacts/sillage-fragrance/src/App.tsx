@@ -197,6 +197,7 @@ function AtelierBar() {
       <Link className={mark(onShop && audience === 'women')} href="/shop?audience=women">Her</Link>
       <Link className={mark(onShop && audience === 'unisex')} href="/shop?audience=unisex">Shared</Link>
       <Link className={mark(path === '/samples')} href="/samples">Samples</Link>
+      {FRAGRANCE_RIBBONS.map((item) => <Link key={item.id} className={mark(onShop && params.get('ribbon') === item.id)} href={`/shop?ribbon=${item.id}`}>{item.label}</Link>)}
       <button type="button" className={mark(onShop && Boolean(brand)) + (open ? ' is-open' : '')} aria-expanded={open} aria-controls="houses-panel" onClick={() => setOpen((current) => !current)}>Houses <ChevronDown size={13} aria-hidden="true"/></button>
     </nav>
     {open && <div className="houses-panel" id="houses-panel">
@@ -813,7 +814,25 @@ function ProductImage({ product, className = '' }: { product?: Product | null; c
   return <div className={`product-art ${className}`} data-testid={product ? `img-product-${product.id}` : 'img-product-placeholder'}>
     {product?.imageUrl ? <img src={sharperPhoto(product.imageUrl)} alt={`${product.brand} ${product.name}`} loading="lazy"/> :
       <div className="art-placeholder"><span className="art-label">{product ? 'Image not supplied' : 'A considered collection'}</span></div>}
+    <FragranceRibbon ribbon={product?.ribbon}/>
   </div>;
+}
+
+const FRAGRANCE_RIBBONS = [
+  { id: 'sale', label: 'Sale', detail: 'A bottle offered for less than its usual place in the edit.' },
+  { id: 'new', label: 'New', detail: 'Just brought into the edit.' },
+  { id: 'limited', label: 'Limited', detail: 'A short run, or nearly gone.' },
+  { id: 'gift', label: 'Gift', detail: 'Chosen because it is easy to give.' },
+] as const;
+
+function ribbonCopy(id?: string | null) {
+  return FRAGRANCE_RIBBONS.find((item) => item.id === id) ?? null;
+}
+
+function FragranceRibbon({ ribbon }: { ribbon?: string | null }) {
+  const copy = ribbonCopy(ribbon);
+  if (!copy) return null;
+  return <span className={`fragrance-ribbon is-${copy.id}`}>{copy.label}</span>;
 }
 
 const isSample = (variant: ProductVariant) => variant.sku.startsWith('SAMPLE-');
@@ -918,7 +937,9 @@ function ShopPage() {
   const minDollars = params.has('min') && Number.isFinite(Number(params.get('min'))) ? Number(params.get('min')) : null;
   const maxDollars = params.has('max') && Number.isFinite(Number(params.get('max'))) ? Number(params.get('max')) : null;
   const inStock = params.get('stock') === '1';
-  const catalogKey = [audience, brand, minDollars ?? '', maxDollars ?? '', inStock ? '1' : ''].join('\n');
+  const ribbonParam = params.get('ribbon') ?? '';
+  const ribbon = FRAGRANCE_RIBBONS.some((item) => item.id === ribbonParam) ? ribbonParam : '';
+  const catalogKey = [audience, brand, minDollars ?? '', maxDollars ?? '', inStock ? '1' : '', ribbon].join('\n');
   const [trackedCatalog, setTrackedCatalog] = useState(catalogKey);
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<'newest'|'price-asc'|'price-desc'|'name'>('newest');
@@ -932,15 +953,17 @@ function ShopPage() {
     setDraftPrice(null);
   }
   const [brands, setBrands] = useState<string[]>([]);
-  const openCatalog = (next: { audience?: string; brand?: string; min?: number | null; max?: number | null; stock?: boolean }) => {
+  const openCatalog = (next: { audience?: string; brand?: string; min?: number | null; max?: number | null; stock?: boolean; ribbon?: string }) => {
     const query = new URLSearchParams();
     const nextAudience = next.audience ?? '';
     const nextBrand = next.brand ?? '';
+    const nextRibbon = next.ribbon ?? ribbon;
     if (nextAudience) query.set('audience', nextAudience);
     if (nextBrand) query.set('brand', nextBrand);
     if (next.min != null) query.set('min', String(next.min));
     if (next.max != null) query.set('max', String(next.max));
     if (next.stock) query.set('stock', '1');
+    if (nextRibbon) query.set('ribbon', nextRibbon);
     const text = query.toString();
     navigate(text ? `/shop?${text}` : '/shop');
   };
@@ -955,6 +978,7 @@ function ShopPage() {
         min: draftPrice.min <= bounds.min ? null : draftPrice.min,
         max: draftPrice.max >= bounds.max ? null : draftPrice.max,
         stock: inStock,
+        ribbon,
       });
     }, 180);
     return () => window.clearTimeout(handle);
@@ -994,11 +1018,12 @@ function ShopPage() {
     }, 160);
     return () => window.clearTimeout(handle);
   }, [q, brand, audience, minDollars, maxDollars, inStock]);
-  const { data, isLoading, isFetching, isError, refetch } = useGetProducts({ q: q || undefined, brand: brand || undefined, audience: audience || undefined, minPrice: minDollars != null ? Math.round(minDollars * 100) : undefined, maxPrice: maxDollars != null ? Math.round(maxDollars * 100) : undefined, inStock: inStock ? 'true' : undefined, sort, page, pageSize: CATALOG_PAGE_SIZE }, { query: { placeholderData: (previous) => previous } });
+  const { data, isLoading, isFetching, isError, refetch } = useGetProducts({ q: q || undefined, brand: brand || undefined, audience: audience || undefined, ribbon: ribbon || undefined, minPrice: minDollars != null ? Math.round(minDollars * 100) : undefined, maxPrice: maxDollars != null ? Math.round(maxDollars * 100) : undefined, inStock: inStock ? 'true' : undefined, sort, page, pageSize: CATALOG_PAGE_SIZE }, { query: { placeholderData: (previous) => previous } });
   const updating = isFetching && !isLoading;
-  const heading = brand || (audience === 'men' ? 'For him' : audience === 'women' ? 'For her' : audience === 'unisex' ? 'Shared' : 'Fragrance');
-  const lede = brand ? `${brand}, as chosen for the Arvessó edit.` : audience === 'men' ? 'Fragrances composed for him.' : audience === 'women' ? 'Fragrances composed for her.' : audience === 'unisex' ? 'Fragrances meant to be shared.' : 'Explore an evolving collection of distinctive fragrance. Search by name, brand or the notes you love.';
-  const filtered = Boolean(audience || brand || inStock || minDollars != null || maxDollars != null);
+  const ribbonText = ribbonCopy(ribbon);
+  const heading = ribbonText?.label || brand || (audience === 'men' ? 'For him' : audience === 'women' ? 'For her' : audience === 'unisex' ? 'Shared' : 'Fragrance');
+  const lede = ribbonText ? ribbonText.detail : brand ? `${brand}, as chosen for the Arvessó edit.` : audience === 'men' ? 'Fragrances composed for him.' : audience === 'women' ? 'Fragrances composed for her.' : audience === 'unisex' ? 'Fragrances meant to be shared.' : 'Explore an evolving collection of distinctive fragrance. Search by name, brand or the notes you love.';
+  const filtered = Boolean(audience || brand || ribbon || inStock || minDollars != null || maxDollars != null);
   const setPrice = (min: number, max: number) => setDraftPrice({ min: Math.min(min, max), max: Math.max(min, max) });
   const chooseAudience = (value: string) => openCatalog({ audience: audience === value ? '' : value, brand, min: minDollars, max: maxDollars, stock: inStock });
   return <main className="wrap"><div className="page-head"><span className="eyebrow">The Arvessó edit</span><h1>{heading}</h1><p>{lede}</p></div>
@@ -1006,7 +1031,7 @@ function ShopPage() {
       <aside className="refine" aria-label="Refine the collection">
         <button type="button" className="refine-toggle" aria-expanded={refineOpen} onClick={() => setRefineOpen((open) => !open)}>{refineOpen ? 'Hide filters' : 'Filters'}</button>
         <div className={`refine-panel${refineOpen ? ' is-open' : ''}`}>
-          <div className="refine-head"><span className="eyebrow">Refine</span>{filtered && <button type="button" className="refine-clear" onClick={() => openCatalog({})}>Clear</button>}</div>
+          <div className="refine-head"><span className="eyebrow">Refine</span>{filtered && <button type="button" className="refine-clear" onClick={() => openCatalog({ ribbon: '' })}>Clear</button>}</div>
           {bounds && <fieldset className="refine-group"><legend>Price</legend>
             <div className="price-readout"><span>${price.min}</span><span>${price.max}</span></div>
             <div className="price-sliders">
@@ -1058,6 +1083,7 @@ function ProductGallery({ product }: { product: Product }) {
   return <div className="detail-gallery">
     <button type="button" className="product-art detail-image gallery-open" onClick={() => setOpen(true)} aria-label="Open photo and zoom" data-testid="button-open-photo">
       <img src={photo} alt={`${product.brand} ${product.name}`}/>
+      <FragranceRibbon ribbon={product.ribbon}/>
       <span className="zoom-hint"><ZoomIn size={14}/> Zoom</span>
     </button>
     {photos.length > 1 && <div className="photo-thumbs">{photos.map((url, index) => <button type="button" key={url} className={index === active ? 'selected' : ''} onClick={() => setActive(index)} aria-label={`Photo ${index + 1}`} aria-pressed={index === active}><img src={url} alt=""/></button>)}</div>}
@@ -1134,7 +1160,7 @@ function ProductPageView({ cart }: { cart: CartApi }) {
   const variant = bottles.find((item)=>item.id === selected) || bottles[0];
   return <main className="wrap">
     <div style={{paddingTop:30}}><Link href="/shop" className="eyebrow"><ArrowLeft size={13}/> Back to fragrance</Link></div>
-    <div className="detail-grid"><ProductGallery key={product.slug} product={product}/><div className="detail-info"><span className="detail-brand">{product.brand}</span><h1>{product.name}</h1>{variant && <p className="product-size">{variant.sku}</p>}<p className="detail-description">{product.description}</p>
+    <div className="detail-grid"><ProductGallery key={product.slug} product={product}/><div className="detail-info"><span className="detail-brand">{product.brand}</span>{ribbonCopy(product.ribbon) && <p className="detail-ribbon-line"><FragranceRibbon ribbon={product.ribbon}/><span>{ribbonCopy(product.ribbon)?.detail}</span></p>}<h1>{product.name}</h1>{variant && <p className="product-size">{variant.sku}</p>}<p className="detail-description">{product.description}</p>
       <div className="detail-price">{variant ? money(variant.priceMinor) : 'Price unavailable'}</div>
       <span className="eyebrow">Choose a size</span><div className="variant-list">{bottles.map((item)=> <button key={item.id} onClick={()=>{setSelected(item.id);setAdded(false);}} className={`variant-option ${variant?.id===item.id?'selected':''}`} aria-pressed={variant?.id===item.id} data-testid={`button-variant-${item.id}`}>{item.size}</button>)}</div>
       <button className="button" disabled={!variant || variant.stock < 1} onClick={()=>{if(variant){cart.add(product,variant);setAdded(true);}}} data-testid="button-add-to-cart">{variant?.stock===0?'Currently unavailable':added?<><Check size={15}/> Added to bag</>:<>Add to bag <ArrowRight size={14}/></>}</button>
@@ -1708,7 +1734,7 @@ function AccountSettingsPage() {
   return <main className="wrap account-settings-page"><div className="account-settings-heading"><Link className="text-link eyebrow" href="/account"><ArrowLeft size={13}/> Back to your account</Link><h1>Profile & security</h1></div><UserProfile routing="hash" appearance={{ elements: { rootBox: { width: '100%', maxWidth: '920px' }, cardBox: { width: '100%', maxWidth: '920px', height: 'auto', overflow: 'visible' }, scrollBox: { width: 'auto', minWidth: 0, height: 'auto', maxHeight: 'none', overflow: 'visible' }, pageScrollBox: { height: 'auto', maxHeight: 'none', overflowY: 'visible' }, navbar: { flex: '0 0 200px', width: '200px', maxWidth: '200px' }, navbarButton: { justifyContent: 'flex-start' }, profileSection: { flexDirection: 'column-reverse', alignItems: 'stretch' }, profileSectionHeader: { width: 'auto', maxWidth: 'none', marginTop: 0, transform: 'none' }, profileSectionContent: { width: '100%', minWidth: 0 } } }}/></main>;
 }
 
-const adminRoutes=[['/admin','Overview'],['/admin/products','Products'],['/admin/inventory','Inventory'],['/admin/orders','Orders'],['/admin/cash','Cash'],['/admin/delivery','Delivery'],['/admin/inbox','Inbox'],['/admin/discounts','Discounts']];
+const adminRoutes=[['/admin','Overview'],['/admin/products','Products'],['/admin/ribbons','Ribbons'],['/admin/inventory','Inventory'],['/admin/orders','Orders'],['/admin/cash','Cash'],['/admin/delivery','Delivery'],['/admin/inbox','Inbox'],['/admin/discounts','Discounts']];
 function AdminLayout({children}:{children:ReactNode}) {
   const [path]=useLocation();
   const {data:health,isLoading}=useHealthCheck({query:{queryKey:getHealthCheckQueryKey(),retry:1}});
@@ -2253,6 +2279,86 @@ function AdminInventory() {
   const submit=(id:number)=>{const item=draft[id];if(!item||Number(item.delta)===0||item.reason.trim().length<3){setMessage('Enter a non-zero adjustment and a reason of at least three characters.');return;}setMessage('');adjust.mutate({data:{variantId:id,delta:Number(item.delta),reason:item.reason}},{onSuccess:async()=>{await qc.invalidateQueries({queryKey:getGetAdminProductsQueryKey()});await qc.invalidateQueries({queryKey:getGetAdminDashboardQueryKey()});setDraft(o=>({...o,[id]:{delta:'',reason:''}}));setMessage('Stock adjustment recorded.');},onError:()=>setMessage('Stock could not be adjusted. Please check the amount and try again.')});};
   return <AdminLayout><div className="admin-top"><div><span className="eyebrow">Stock ledger</span><h1>Inventory</h1></div><button className="button button-outline button-small" type="button" disabled={!products?.length} onClick={() => products && downloadInventory(products)} data-testid="button-download-inventory">Download inventory</button></div>{message&&<div className="notice">{message}</div>}{isLoading?<div className="skeleton" style={{height:220}}/>:isError?<><AdminError error={error}/><button className="button button-small" onClick={()=>void refetch()}>Retry</button></>:variants.length?<div className="table-wrap"><table className="data-table"><thead><tr><th>Product / size</th><th>SKU</th><th>On hand</th><th>Adjust stock</th></tr></thead><tbody>{variants.map(({product,variant})=><tr key={variant.id}><td><strong>{product.name}</strong><div className="product-size">{variant.size}</div></td><td>{variant.sku}</td><td><span className={variant.stock<=3?'status-pill':''}>{variant.stock}</span></td><td><div className="admin-actions"><input className="field" style={{width:76}} type="number" value={draft[variant.id]?.delta||''} onChange={e=>change(variant.id,'delta',e.target.value)} placeholder="+ / −" aria-label={`Stock delta ${variant.id}`} data-testid={`input-stock-delta-${variant.id}`}/><input className="field" style={{width:170}} value={draft[variant.id]?.reason||''} onChange={e=>change(variant.id,'reason',e.target.value)} placeholder="Adjustment reason" aria-label={`Reason ${variant.id}`} data-testid={`input-stock-reason-${variant.id}`}/><button className="button button-outline button-small" disabled={adjust.isPending} onClick={()=>submit(variant.id)} data-testid={`button-adjust-stock-${variant.id}`}>Apply</button></div></td></tr>)}</tbody></table></div>:<EmptyCatalog admin/>}</AdminLayout>;
 }
+function AdminRibbons() {
+  const qc = useQueryClient();
+  const { data: products, isLoading, isError, error, refetch } = useGetAdminProducts({ query: { queryKey: getGetAdminProductsQueryKey() } });
+  const [reason, setReason] = useState<(typeof FRAGRANCE_RIBBONS)[number]['id']>('sale');
+  const [chosen, setChosen] = useState<number[]>([]);
+  const [query, setQuery] = useState('');
+  const [arrived, setArrived] = useState(false);
+  const [message, setMessage] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const picker = useRef<HTMLDivElement>(null);
+  const active = ribbonCopy(reason);
+  useEffect(() => {
+    setChosen((products ?? []).filter((product) => product.ribbon === reason).map((product) => product.id));
+  }, [products, reason]);
+  const pick = (id: (typeof FRAGRANCE_RIBBONS)[number]['id']) => {
+    setReason(id);
+    setMessage('');
+    setSaveError('');
+    setArrived(false);
+    window.setTimeout(() => {
+      setArrived(true);
+      picker.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
+  const shown = (products ?? []).filter((product) => {
+    const term = query.trim().toLowerCase();
+    if (!term) return true;
+    return `${product.brand} ${product.name}`.toLowerCase().includes(term);
+  });
+  const save = async () => {
+    setBusy(true);
+    setSaveError('');
+    setMessage('');
+    const response = await fetch('/api/admin/ribbons', {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason, productIds: chosen }),
+    });
+    const body: unknown = await response.json().catch(() => null);
+    setBusy(false);
+    if (!response.ok) {
+      setSaveError(body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : 'Could not save this ribbon.');
+      return;
+    }
+    await qc.invalidateQueries({ queryKey: getGetAdminProductsQueryKey() });
+    await qc.invalidateQueries({ queryKey: getGetProductsQueryKey() });
+    setMessage(`${active?.label ?? 'The ribbon'} is on ${chosen.length} ${chosen.length === 1 ? 'fragrance' : 'fragrances'}.`);
+  };
+  return <AdminLayout>
+    <div className="admin-top"><div><span className="eyebrow">Marks on the bottle</span><h1>Ribbons</h1></div></div>
+    <p className="product-size" style={{ marginTop: 0 }}>Choose a reason, then the fragrances that should wear it. The mark shows on the bottle and on its page.</p>
+    <div className="ribbon-reasons" role="list">
+      {FRAGRANCE_RIBBONS.map((item) => <button type="button" key={item.id} className={`ribbon-reason${reason === item.id ? ' is-current' : ''}`} onClick={() => pick(item.id)} data-testid={`button-ribbon-${item.id}`}>
+        <span className={`fragrance-ribbon is-${item.id}`}>{item.label}</span>
+        <span>{item.detail}</span>
+      </button>)}
+    </div>
+    <div className={`ribbon-picker${arrived ? ' is-arrived' : ''}`} ref={picker}>
+      <div className="section-top"><div><span className="eyebrow">{active?.label}</span><h2 className="section-heading" style={{ fontSize: 34 }}>Choose the fragrances</h2></div>
+        <button className="button button-small" type="button" disabled={busy || isLoading} onClick={() => void save()} data-testid="button-save-ribbons">{busy ? 'Saving…' : 'Save this ribbon'}</button>
+      </div>
+      <label style={{ position: 'relative', display: 'block', margin: '8px 0 16px' }}><Search size={15} style={{ position: 'absolute', left: 13, top: 14, color: '#77736b' }}/><input className="field" style={{ paddingLeft: 38 }} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a fragrance" aria-label="Find a fragrance to mark"/></label>
+      {saveError && <div className="notice error">{saveError}</div>}
+      {message && <div className="notice">{message}</div>}
+      {isLoading ? <div className="skeleton" style={{ height: 220 }}/> : isError ? <><AdminError error={error}/><button className="button button-small" onClick={() => void refetch()}>Retry</button></> : <div className="ribbon-grid">{shown.map((product) => {
+        const on = chosen.includes(product.id);
+        const other = product.ribbon && product.ribbon !== reason ? ribbonCopy(product.ribbon) : null;
+        return <button type="button" key={product.id} className={`ribbon-bottle${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => setChosen((current) => on ? current.filter((id) => id !== product.id) : [...current, product.id])}>
+          <span className="product-art">{product.imageUrl ? <img src={sharperPhoto(product.imageUrl)} alt=""/> : <span className="art-label">No photo</span>}{on && <FragranceRibbon ribbon={reason}/>}</span>
+          <span className="product-brand">{product.brand}</span>
+          <strong>{product.name}</strong>
+          {other && <em>Wearing {other.label}. Saving moves it here.</em>}
+        </button>;
+      })}</div>}
+    </div>
+  </AdminLayout>;
+}
+
 function AdminOrders(){const {data:orders,isLoading,isError,error,refetch}=useGetAdminOrders({query:{queryKey:getGetAdminOrdersQueryKey()}});return <AdminLayout><div className="admin-top"><div><span className="eyebrow">Fulfilment</span><h1>Orders</h1></div></div>{isLoading?<div className="skeleton" style={{height:220}}/>:isError?<><AdminError error={error}/><button className="button button-small" onClick={()=>void refetch()}>Retry</button></>:orders?.length?<OrderTable orders={orders}/>:<EmptyAdmin message="No orders yet. Customer orders will appear here after checkout."/>}</AdminLayout>;}
 
 type StudioDiscount = {
@@ -2702,7 +2808,7 @@ function Router({cart}:{cart:CartApi}) {
     <Route path="/terms"><StoreInfoPage page="terms"/></Route>
     <Route path="/account/settings"><AccountSettingsPage/></Route><Route path="/account"><AccountPage/></Route>
     <Route path="/sign-in/*?" component={SignInPage}/><Route path="/sign-up/*?" component={SignUpPage}/>
-    <Route path="/admin"><AdminOverview/></Route><Route path="/admin/products"><AdminProducts/></Route><Route path="/admin/inventory"><AdminInventory/></Route><Route path="/admin/orders"><AdminOrders/></Route><Route path="/admin/cash"><AdminCash/></Route><Route path="/admin/delivery"><AdminDelivery/></Route><Route path="/admin/inbox"><AdminInbox/></Route><Route path="/admin/discounts"><AdminDiscounts/></Route>
+    <Route path="/admin"><AdminOverview/></Route><Route path="/admin/products"><AdminProducts/></Route><Route path="/admin/ribbons"><AdminRibbons/></Route><Route path="/admin/inventory"><AdminInventory/></Route><Route path="/admin/orders"><AdminOrders/></Route><Route path="/admin/cash"><AdminCash/></Route><Route path="/admin/delivery"><AdminDelivery/></Route><Route path="/admin/inbox"><AdminInbox/></Route><Route path="/admin/discounts"><AdminDiscounts/></Route>
     <Route><main className="wrap" style={{padding:'100px 0'}}><span className="eyebrow">404 · Not found</span><h1 className="section-heading">This page has drifted.</h1><Link className="button" href="/">Return home</Link></main></Route>
   </Switch></Shell></ErrorBoundary>;
 }

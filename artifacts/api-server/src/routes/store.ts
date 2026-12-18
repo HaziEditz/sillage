@@ -107,6 +107,7 @@ function toProduct(row: ProductRow, variants: VariantRow[]) {
     status: row.status,
     featured: row.featured,
     bestseller: row.bestseller,
+    ribbon: row.ribbon ?? null,
     variants: variants.map((variant) => ({
       id: variant.id,
       size: variant.size,
@@ -730,6 +731,7 @@ type CatalogFilters = {
   minPrice?: number;
   maxPrice?: number;
   inStock?: boolean;
+  ribbon?: string;
 };
 
 function catalogWhere(filters: CatalogFilters) {
@@ -759,6 +761,7 @@ function catalogWhere(filters: CatalogFilters) {
         and bottle.price_minor <= ${high}
     )`);
   }
+  if (filters.ribbon) conditions.push(eq(productsTable.ribbon, filters.ribbon));
   if (filters.inStock) {
     conditions.push(sql`exists (
       select 1 from fragrance_product_variants bottle
@@ -820,8 +823,8 @@ router.get("/products", async (req, res): Promise<void> => {
     res.status(400).json({ error: params.error.message });
     return;
   }
-  const { q, brand, audience, sort, page = 1, pageSize = 12, minPrice, maxPrice, inStock } = params.data;
-  const where = catalogWhere({ q, brand, audience, minPrice, maxPrice, inStock: inStock === "true" });
+  const { q, brand, audience, sort, page = 1, pageSize = 12, minPrice, maxPrice, inStock, ribbon } = params.data;
+  const where = catalogWhere({ q, brand, audience, minPrice, maxPrice, inStock: inStock === "true", ribbon: ribbon && ["sale", "new", "limited", "gift"].includes(ribbon) ? ribbon : undefined });
   const lowestPrices = db
     .select({
       productId: productVariantsTable.productId,
@@ -1148,6 +1151,29 @@ router.get("/admin/products", requireAdmin, async (_req, res): Promise<void> => 
   const rows = await db.select().from(productsTable).orderBy(desc(productsTable.createdAt));
   const products = await productResults(rows);
   res.json(GetAdminProductsResponse.parse(products));
+});
+
+const FRAGRANCE_RIBBONS = new Set(["sale", "new", "limited", "gift"]);
+
+router.put("/admin/ribbons", requireAdmin, async (req, res): Promise<void> => {
+  const reason = typeof req.body?.reason === "string" ? req.body.reason : "";
+  const productIds = Array.isArray(req.body?.productIds)
+    ? [...new Set(req.body.productIds.map((id: unknown) => Number(id)).filter((id: number) => Number.isInteger(id) && id > 0))]
+    : null;
+  if (!FRAGRANCE_RIBBONS.has(reason) || !productIds) {
+    res.status(400).json({ error: "Choose a ribbon, then the fragrances it belongs on." });
+    return;
+  }
+  await db.transaction(async (tx) => {
+    const leaving = productIds.length
+      ? and(eq(productsTable.ribbon, reason), not(inArray(productsTable.id, productIds)))
+      : eq(productsTable.ribbon, reason);
+    await tx.update(productsTable).set({ ribbon: null, updatedAt: new Date() }).where(leaving);
+    if (productIds.length) {
+      await tx.update(productsTable).set({ ribbon: reason, updatedAt: new Date() }).where(inArray(productsTable.id, productIds));
+    }
+  });
+  res.json({ reason, productIds });
 });
 
 router.post("/admin/products", requireAdmin, async (req, res): Promise<void> => {
