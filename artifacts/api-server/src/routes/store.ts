@@ -24,6 +24,7 @@ import {
   gte,
   ilike,
   inArray,
+  isNull,
   max,
   min,
   ne,
@@ -91,6 +92,20 @@ type ProductRow = typeof productsTable.$inferSelect;
 type VariantRow = typeof productVariantsTable.$inferSelect;
 type OrderRow = typeof ordersTable.$inferSelect;
 
+const NEW_RIBBON_MS = 3 * 24 * 60 * 60 * 1000;
+
+function isNewArrival(createdAt: Date) {
+  return Date.now() - createdAt.getTime() < NEW_RIBBON_MS;
+}
+
+function shownRibbon(row: ProductRow) {
+  const stored = row.ribbon?.trim() || null;
+  if (stored === "sale" || stored === "limited" || stored === "gift" || stored === "new") return stored;
+  if (stored === "off") return null;
+  if (!stored && isNewArrival(row.createdAt)) return "new";
+  return null;
+}
+
 function toProduct(row: ProductRow, variants: VariantRow[]) {
   return {
     id: row.id,
@@ -107,7 +122,7 @@ function toProduct(row: ProductRow, variants: VariantRow[]) {
     status: row.status,
     featured: row.featured,
     bestseller: row.bestseller,
-    ribbon: row.ribbon ?? null,
+    ribbon: shownRibbon(row),
     variants: variants.map((variant) => ({
       id: variant.id,
       size: variant.size,
@@ -761,7 +776,16 @@ function catalogWhere(filters: CatalogFilters) {
         and bottle.price_minor <= ${high}
     )`);
   }
-  if (filters.ribbon) conditions.push(eq(productsTable.ribbon, filters.ribbon));
+  if (filters.ribbon === "new") {
+    const since = new Date(Date.now() - NEW_RIBBON_MS);
+    conditions.push(or(
+      eq(productsTable.ribbon, "new"),
+      and(
+        or(isNull(productsTable.ribbon), eq(productsTable.ribbon, "")),
+        gte(productsTable.createdAt, since),
+      ),
+    )!);
+  } else if (filters.ribbon) conditions.push(eq(productsTable.ribbon, filters.ribbon));
   if (filters.inStock) {
     conditions.push(sql`exists (
       select 1 from fragrance_product_variants bottle
@@ -1165,6 +1189,23 @@ router.put("/admin/ribbons", requireAdmin, async (req, res): Promise<void> => {
     return;
   }
   await db.transaction(async (tx) => {
+    if (reason === "new") {
+      const rows = await tx.select().from(productsTable);
+      const chosen = new Set(productIds);
+      for (const product of rows) {
+        const recent = isNewArrival(product.createdAt);
+        const stored = product.ribbon?.trim() || null;
+        if (chosen.has(product.id)) {
+          const next = recent ? null : "new";
+          if (stored !== next) await tx.update(productsTable).set({ ribbon: next, updatedAt: new Date() }).where(eq(productsTable.id, product.id));
+          continue;
+        }
+        if (stored === "new" || (!stored && recent)) {
+          await tx.update(productsTable).set({ ribbon: recent ? "off" : null, updatedAt: new Date() }).where(eq(productsTable.id, product.id));
+        }
+      }
+      return;
+    }
     const leaving = productIds.length
       ? and(eq(productsTable.ribbon, reason), not(inArray(productsTable.id, productIds)))
       : eq(productsTable.ribbon, reason);
@@ -1529,6 +1570,53 @@ router.post(
   },
 );
 
+router.post("/admin/inventory/all", requireAdmin, async (req, res): Promise<void> => {
+  const mode = req.body?.mode === "add" ? "add" : req.body?.mode === "set" ? "set" : null;
+  const amount = Number(req.body?.amount);
+  if (!mode || !Number.isInteger(amount)) {
+    res.status(400).json({ error: "Enter a whole number for stock." });
+    return;
+  }
+  if (mode === "set" && (amount < 0 || amount > 9999)) {
+    res.status(400).json({ error: "Stock must be a whole number from 0 to 9999." });
+    return;
+  }
+  if (mode === "add" && (amount === 0 || amount < -9999 || amount > 9999)) {
+    res.status(400).json({ error: "Enter how many to add or remove, from -9999 to 9999, other than zero." });
+    return;
+  }
+  const actorClerkId = getAuth(req).userId ?? null;
+  const reason = mode === "set" ? `Set all bottle stock to ${amount}` : `Add ${amount} to all bottle stock`;
+  const result = await db.transaction(async (tx) => {
+    const variants = await tx.select().from(productVariantsTable).for("update");
+    const bottles = variants.filter((variant) => !isSampleSku(variant.sku));
+    if (mode === "add" && bottles.some((variant) => variant.stock + amount < 0)) {
+      return { error: "That would take at least one bottle below zero. Use a smaller amount, or set the stock instead." };
+    }
+    let changed = 0;
+    for (const variant of bottles) {
+      const next = mode === "set" ? amount : variant.stock + amount;
+      const delta = next - variant.stock;
+      if (delta === 0) continue;
+      await tx.update(productVariantsTable).set({ stock: next }).where(eq(productVariantsTable.id, variant.id));
+      await tx.insert(inventoryMovementsTable).values({
+        variantId: variant.id,
+        delta,
+        reason,
+        actorClerkId,
+      });
+      changed += 1;
+    }
+    return { changed, bottles: bottles.length, mode, amount };
+  });
+  if ("error" in result) {
+    res.status(400).json({ error: result.error });
+    return;
+  }
+  await syncSampleVariants();
+  res.json(result);
+});
+
 router.get("/admin/orders", requireAdmin, async (_req, res): Promise<void> => {
   const orders = await db
     .select()
@@ -1601,7 +1689,9 @@ function confirmationLetter(order: OrderRow, items: { brand: string; productName
     "",
     cash
       ? `This is Arvessó Fragrances. Your in-person order ${order.orderNumber} is recorded, and the $${money(order.totalMinor)} NZD cash payment is received.`
-      : `This is Arvessó Fragrances. Your order ${order.orderNumber} is confirmed, and the payment of $${money(order.totalMinor)} NZD has been received.`,
+      : order.paymentMethod === "bank"
+        ? `This is Arvessó Fragrances. Your order ${order.orderNumber} is confirmed, and the bank transfer of $${money(order.totalMinor)} NZD has been received.`
+        : `This is Arvessó Fragrances. Your order ${order.orderNumber} is confirmed, and the payment of $${money(order.totalMinor)} NZD has been received.`,
     "",
     "What you ordered:",
     ...itemLines(items),
@@ -1668,11 +1758,15 @@ function orderLetter(order: OrderRow, items: { brand: string; productName: strin
   const paid = order.status === "paid";
   const payment = order.paymentMethod === "cash"
     ? "This was an in-person payment, so nothing further is owed."
-    : !paid
-      ? "You were not charged."
-      : refunded
-        ? `The payment of $${money(order.totalMinor)} NZD is being returned to the same PayPal account. It can take a few days to show.`
-        : `If you already paid $${money(order.totalMinor)} NZD, reply to this email and we will return it to the same PayPal account.`;
+    : order.paymentMethod === "bank"
+      ? paid
+        ? `If you already paid $${money(order.totalMinor)} NZD by bank transfer, reply to this email and we will return it to the account it came from.`
+        : "No bank transfer has been recorded for this order."
+      : !paid
+        ? "You were not charged."
+        : refunded
+          ? `The payment of $${money(order.totalMinor)} NZD is being returned to the same PayPal account. It can take a few days to show.`
+          : `If you already paid $${money(order.totalMinor)} NZD, reply to this email and we will return it to the same PayPal account.`;
   const body = [
     `Hello ${firstName},`,
     "",
@@ -2065,6 +2159,252 @@ router.post("/admin/cash-sales", requireAdmin, async (req, res): Promise<void> =
   } catch (error) {
     req.log.warn({ error }, "Cash sale rejected");
     res.status(400).json({ error: error instanceof Error ? error.message : "Could not record this cash sale." });
+  }
+});
+
+function bankShippingMinor(subtotalMinor: number, shippingFeeMinor: number, freeShippingThresholdMinor: number) {
+  if (freeShippingThresholdMinor > 0 && subtotalMinor > freeShippingThresholdMinor) return 0;
+  return shippingFeeMinor;
+}
+
+function bankContactEmail(contact: string) {
+  return contact.includes("@") ? contact.toLowerCase() : "bank-transfer@arvessofragrances.local";
+}
+
+function readBankOrder(body: unknown) {
+  const input = body && typeof body === "object" ? body as Record<string, unknown> : {};
+  const recipientName = typeof input.recipientName === "string" ? input.recipientName.trim() : "";
+  const contact = typeof input.contact === "string" ? input.contact.trim() : "";
+  const note = typeof input.note === "string" ? input.note.trim().slice(0, 280) : "";
+  const address1 = typeof input.address1 === "string" ? input.address1.trim() : "";
+  const city = typeof input.city === "string" ? input.city.trim() : "";
+  const region = typeof input.region === "string" ? input.region.trim() : "";
+  const postcode = typeof input.postcode === "string" ? input.postcode.trim() : "";
+  const variantId = Number(input.variantId);
+  const quantity = Number(input.quantity);
+  if (recipientName.length < 2) throw new Error("Enter the person's name.");
+  if (address1.length < 3 || city.length < 2 || postcode.length < 3) throw new Error("Enter the delivery address, city, and postcode.");
+  if (!Number.isInteger(variantId) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+    throw new Error("Choose a fragrance and a quantity.");
+  }
+  return { recipientName, contact, note, address1, city, region, postcode, variantId, quantity };
+}
+
+async function reserveBankLine(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  variantId: number,
+  quantity: number,
+) {
+  const [variant] = await tx.select().from(productVariantsTable).where(eq(productVariantsTable.id, variantId)).for("update");
+  const [product] = variant
+    ? await tx.select().from(productsTable).where(and(eq(productsTable.id, variant.productId), eq(productsTable.status, "published"))).limit(1)
+    : [];
+  if (!variant || !product || variant.stock < quantity) throw new Error("There is not enough stock for that fragrance.");
+  const [reserved] = await tx
+    .update(productVariantsTable)
+    .set({ stock: sql`${productVariantsTable.stock} - ${quantity}` })
+    .where(and(eq(productVariantsTable.id, variant.id), gte(productVariantsTable.stock, quantity)))
+    .returning();
+  if (!reserved) throw new Error("Stock changed while saving this bank transfer.");
+  return { variant, product };
+}
+
+router.get("/admin/bank-orders", requireAdmin, async (_req, res): Promise<void> => {
+  const orders = await db
+    .select()
+    .from(ordersTable)
+    .where(eq(ordersTable.paymentMethod, "bank"))
+    .orderBy(desc(ordersTable.createdAt))
+    .limit(40);
+  const ids = orders.map((order) => order.id);
+  const items = ids.length
+    ? await db.select().from(orderItemsTable).where(inArray(orderItemsTable.orderId, ids))
+    : [];
+  res.json(orders.map((order) => ({
+    id: order.id,
+    orderNumber: order.orderNumber,
+    recipientName: order.recipientName,
+    contact: order.email.endsWith("@arvessofragrances.local") ? "" : order.email,
+    note: order.address2 ?? "",
+    address1: order.address1,
+    city: order.city,
+    region: order.region ?? "",
+    postcode: order.postcode,
+    subtotalMinor: order.subtotalMinor,
+    shippingMinor: order.shippingMinor,
+    totalMinor: order.totalMinor,
+    fulfillment: order.fulfillment,
+    createdAt: order.createdAt,
+    items: items
+      .filter((item) => item.orderId === order.id)
+      .map((item) => ({
+        name: item.productName,
+        size: item.variantSize,
+        quantity: item.quantity,
+        variantId: item.variantId,
+        unitPriceMinor: item.unitPriceMinor,
+      })),
+  })));
+});
+
+router.post("/admin/bank-orders", requireAdmin, async (req, res): Promise<void> => {
+  let input: ReturnType<typeof readBankOrder>;
+  try {
+    input = readBankOrder(req.body);
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Check the bank transfer details." });
+    return;
+  }
+  await syncSampleVariants();
+  try {
+    const delivery = await deliverySettings();
+    const order = await db.transaction(async (tx) => {
+      const { variant, product } = await reserveBankLine(tx, input.variantId, input.quantity);
+      const subtotalMinor = variant.priceMinor * input.quantity;
+      const shippingMinor = bankShippingMinor(subtotalMinor, delivery.shippingFeeMinor, delivery.freeShippingThresholdMinor);
+      const requestId = randomUUID();
+      const orderNumber = `BANK-${Date.now().toString(36).toUpperCase()}`;
+      const [created] = await tx.insert(ordersTable).values({
+        orderNumber,
+        clerkUserId: getAuth(req).userId ?? null,
+        email: bankContactEmail(input.contact),
+        recipientName: input.recipientName,
+        address1: input.address1,
+        address2: input.note || null,
+        city: input.city,
+        region: input.region || null,
+        postcode: input.postcode,
+        subtotalMinor,
+        discountMinor: 0,
+        shippingMinor,
+        totalMinor: subtotalMinor + shippingMinor,
+        currency: NZD,
+        paymentMethod: "bank",
+        fulfillment: "to_send",
+        status: "paid",
+        cancelTokenHash: createHash("sha256").update(requestId).digest("hex"),
+        requestId,
+        paidAt: new Date(),
+      }).returning();
+      await tx.insert(orderItemsTable).values({
+        orderId: created.id,
+        variantId: variant.id,
+        productName: product.name,
+        brand: product.brand,
+        variantSize: variant.size,
+        sku: variant.sku,
+        quantity: input.quantity,
+        unitPriceMinor: variant.priceMinor,
+        unitCostMinor: variant.costMinor,
+      });
+      await tx.insert(inventoryMovementsTable).values({
+        variantId: variant.id,
+        delta: -input.quantity,
+        reason: `Bank transfer ${created.orderNumber}`,
+        actorClerkId: getAuth(req).userId ?? null,
+        orderId: created.id,
+      });
+      return created;
+    });
+    try {
+      const lines = await db.select().from(orderItemsTable).where(eq(orderItemsTable.orderId, order.id));
+      await deliverLetter(req, confirmationLetter(order, lines));
+    } catch (error) {
+      req.log.warn({ error, orderId: order.id }, "Bank transfer confirmation email skipped");
+    }
+    res.status(201).json({ id: order.id, orderNumber: order.orderNumber, totalMinor: order.totalMinor });
+  } catch (error) {
+    req.log.warn({ error }, "Bank transfer rejected");
+    res.status(400).json({ error: error instanceof Error ? error.message : "Could not record this bank transfer." });
+  }
+});
+
+router.patch("/admin/bank-orders/:id", requireAdmin, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    res.status(400).json({ error: "Choose a bank transfer to edit." });
+    return;
+  }
+  let input: ReturnType<typeof readBankOrder>;
+  try {
+    input = readBankOrder(req.body);
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Check the bank transfer details." });
+    return;
+  }
+  try {
+    const delivery = await deliverySettings();
+    const order = await db.transaction(async (tx) => {
+      const [current] = await tx.select().from(ordersTable).where(eq(ordersTable.id, id)).for("update");
+      if (!current || current.paymentMethod !== "bank" || current.status !== "paid" || current.fulfillment === "sent") {
+        throw new Error("That bank transfer can no longer be edited.");
+      }
+      const actor = getAuth(req).userId ?? null;
+      await restoreCashStock(tx, current.id, current.orderNumber, actor);
+      const { variant, product } = await reserveBankLine(tx, input.variantId, input.quantity);
+      await tx.delete(orderItemsTable).where(eq(orderItemsTable.orderId, current.id));
+      await tx.insert(orderItemsTable).values({
+        orderId: current.id,
+        variantId: variant.id,
+        productName: product.name,
+        brand: product.brand,
+        variantSize: variant.size,
+        sku: variant.sku,
+        quantity: input.quantity,
+        unitPriceMinor: variant.priceMinor,
+        unitCostMinor: variant.costMinor,
+      });
+      await tx.insert(inventoryMovementsTable).values({
+        variantId: variant.id,
+        delta: -input.quantity,
+        reason: `Bank transfer ${current.orderNumber} updated`,
+        actorClerkId: actor,
+        orderId: current.id,
+      });
+      const subtotalMinor = variant.priceMinor * input.quantity;
+      const shippingMinor = bankShippingMinor(subtotalMinor, delivery.shippingFeeMinor, delivery.freeShippingThresholdMinor);
+      const [saved] = await tx.update(ordersTable).set({
+        recipientName: input.recipientName,
+        email: bankContactEmail(input.contact),
+        address1: input.address1,
+        address2: input.note || null,
+        city: input.city,
+        region: input.region || null,
+        postcode: input.postcode,
+        subtotalMinor,
+        shippingMinor,
+        totalMinor: subtotalMinor + shippingMinor,
+      }).where(eq(ordersTable.id, current.id)).returning();
+      return saved;
+    });
+    res.json({ id: order.id, orderNumber: order.orderNumber, totalMinor: order.totalMinor });
+  } catch (error) {
+    req.log.warn({ error }, "Bank transfer edit rejected");
+    res.status(400).json({ error: error instanceof Error ? error.message : "Could not update this bank transfer." });
+  }
+});
+
+router.delete("/admin/bank-orders/:id", requireAdmin, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    res.status(400).json({ error: "Choose a bank transfer to delete." });
+    return;
+  }
+  try {
+    const removed = await db.transaction(async (tx) => {
+      const [current] = await tx.select().from(ordersTable).where(eq(ordersTable.id, id)).for("update");
+      if (!current || current.paymentMethod !== "bank") throw new Error("That bank transfer could not be found.");
+      if (current.fulfillment === "sent") throw new Error("That parcel has already been marked sent.");
+      if (current.status === "paid") {
+        await restoreCashStock(tx, current.id, current.orderNumber, getAuth(req).userId ?? null);
+      }
+      await tx.delete(ordersTable).where(eq(ordersTable.id, current.id));
+      return current;
+    });
+    res.json({ id: removed.id });
+  } catch (error) {
+    req.log.warn({ error }, "Bank transfer delete rejected");
+    res.status(400).json({ error: error instanceof Error ? error.message : "Could not delete this bank transfer." });
   }
 });
 

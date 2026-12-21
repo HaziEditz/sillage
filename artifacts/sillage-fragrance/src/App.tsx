@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Route, Switch, Router as WouterRouter, useLocation, useParams, useSearch } from 'wouter';
 import { ClerkProvider, Show, SignIn, SignUp, UserProfile, useClerk, useUser } from '@clerk/react';
@@ -207,19 +207,38 @@ function AtelierBar() {
 }
 
 function Header({ cart }: { cart: CartApi }) {
+  const [path] = useLocation();
+  const search = useSearch();
   const [tucked, setTucked] = useState(false);
-  useEffect(() => {
-    let last = window.scrollY;
+  useLayoutEffect(() => {
+    let last = 0;
+    let hidden = false;
+    const showHeader = () => {
+      hidden = false;
+      setTucked(false);
+    };
     const onScroll = () => {
       const y = window.scrollY;
-      if (y < 20) setTucked(false);
-      else if (y > last + 8) setTucked(true);
-      else if (y < last - 8) setTucked(false);
+      if (!document.querySelector('.atelier-bar') || y < 24) {
+        last = y;
+        if (hidden) showHeader();
+        return;
+      }
+      let next = hidden;
+      if (y > last + 10) next = true;
+      else if (y < last - 10) next = false;
       last = y;
+      if (next === hidden) return;
+      hidden = next;
+      setTucked(next);
     };
+    showHeader();
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    last = 0;
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [path, search]);
   return <div className={`masthead${tucked ? ' is-tucked' : ''}`}>
     <header className="header">
       <Link href="/" className="brand" data-testid="link-home"><span>Arvessó</span><span className="brand-descriptor">FRAGRANCES</span></Link>
@@ -820,7 +839,7 @@ function ProductImage({ product, className = '' }: { product?: Product | null; c
 
 const FRAGRANCE_RIBBONS = [
   { id: 'sale', label: 'Sale', detail: 'A bottle offered for less than its usual place in the edit.' },
-  { id: 'new', label: 'New', detail: 'Just brought into the edit.' },
+  { id: 'new', label: 'New', detail: 'Just brought into the edit. This mark stays for three days.' },
   { id: 'limited', label: 'Limited', detail: 'A short run, or nearly gone.' },
   { id: 'gift', label: 'Gift', detail: 'Chosen because it is easy to give.' },
 ] as const;
@@ -873,7 +892,24 @@ function HomePage() {
     <section className="quiet-band scroll-reveal"><div className="wrap quiet-band-inner"><div><span className="eyebrow">An invitation to explore</span><h2>Fragrance is personal.<br/>Finding yours can be, too.</h2></div><div><p>Take your time with the notes, the materials and the feeling each fragrance leaves behind. We’re here for the discovery.</p><Link className="button button-outline" href="/shop">Browse all fragrances <ArrowRight size={14}/></Link></div></div></section>
     <div className="wrap service-strip scroll-reveal"><div className="service-item"><Truck size={17}/><b>Thoughtful delivery</b><p>Clear, careful shipping from New Zealand.</p></div><div className="service-item"><ShieldCheck size={17}/><b>Chosen with care</b><p>Real fragrance records and details, always.</p></div><div className="service-item"><CircleHelp size={17}/><b>Here to help</b><p>Guidance for your next considered scent.</p></div></div>
     <HouseBoard/>
+    <PartnerBoard/>
   </>;
+}
+
+function PartnerBoard() {
+  return <section className="partner-board wrap scroll-reveal">
+    <span className="eyebrow">Sponsors / Partners</span>
+    <h2>Smell Works</h2>
+    <a className="partner-card" href="https://smellworks.co.nz/" target="_blank" rel="noreferrer">
+      <img src={`${basePath}/partners/smell-works.jpg`} alt="Smell Works candles"/>
+      <div>
+        <span className="eyebrow">Our first partner</span>
+        <h3>Hand-poured soy candles, made in Aotearoa.</h3>
+        <p>Smell Works makes natural soy candles for the feeling a room gives you. Visit their shop to see the current scents.</p>
+        <span className="text-link eyebrow">Visit Smell Works <ArrowRight size={13}/></span>
+      </div>
+    </a>
+  </section>;
 }
 
 function HouseBoard() {
@@ -916,7 +952,7 @@ function CatalogPager({ page, total, pageSize, onPage }: { page: number; total: 
   if (pages <= 1) return null;
   const go = (next: number) => {
     onPage(next);
-    document.querySelector('.page-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.querySelector('.page-head')?.scrollIntoView({ behavior: 'instant', block: 'start' });
   };
   return <nav className="page-nav" aria-label="Fragrance pages">
     <button type="button" className="page-link" disabled={page <= 1} onClick={() => go(page - 1)} aria-label="Previous page">Previous</button>
@@ -1777,10 +1813,16 @@ function Letter({ email }: { email: { to: string; subject: string; body: string 
   </div>;
 }
 
+function paymentLabel(method: string) {
+  if (method === 'cash') return 'Cash';
+  if (method === 'bank') return 'Bank transfer';
+  if (method === 'stripe') return 'Card';
+  return 'PayPal';
+}
+
 function orderHow(order: Order) {
-  const pay = order.paymentMethod === 'cash' ? 'Cash' : 'PayPal';
   const send = order.fulfillment === 'sent' ? 'Sent' : order.paymentMethod === 'cash' || order.fulfillment === 'collected' ? 'Collected' : 'To send';
-  return `${pay} · ${send}`;
+  return `${paymentLabel(order.paymentMethod)} · ${send}`;
 }
 
 function OrderTable({orders}:{orders:Order[]}) {
@@ -1827,13 +1869,13 @@ function OrderTable({orders}:{orders:Order[]}) {
   return <>
     <div className="catalog-tools"><label style={{position:'relative',flex:1}}><Search size={15} style={{position:'absolute',left:13,top:14,color:'#77736b'}}/><input className="field" style={{paddingLeft:38}} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, fragrance or order" aria-label="Search orders" data-testid="input-search-orders"/></label>
       <select className="select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by order status"><option value="">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="cancelled">Cancelled</option><option value="refunded">Refunded</option></select>
-      <select className="select" value={payment} onChange={(e) => setPayment(e.target.value)} aria-label="Filter by payment"><option value="">All payments</option><option value="cash">Cash</option><option value="paypal">PayPal</option><option value="stripe">Card</option></select>
+      <select className="select" value={payment} onChange={(e) => setPayment(e.target.value)} aria-label="Filter by payment"><option value="">All payments</option><option value="cash">Cash</option><option value="bank">Bank transfer</option><option value="paypal">PayPal</option><option value="stripe">Card</option></select>
       <select className="select" value={sending} onChange={(e) => setSending(e.target.value)} aria-label="Filter by delivery"><option value="">Any delivery</option><option value="to_send">To send</option><option value="sent">Sent</option><option value="collected">Collected</option></select>
     </div>
     {shown.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Order</th><th>Customer</th><th>What they ordered</th><th>How</th><th>Status</th><th>Total</th></tr></thead><tbody>{shown.map((order)=><tr key={order.id} className={selected===order.id?'selected':''}><td><button type="button" className="text-link" onClick={() => setSelected(selected===order.id?null:order.id)} data-testid={`button-order-${order.id}`}>{order.orderNumber}</button><div className="product-size">{new Date(order.createdAt).toLocaleDateString('en-NZ')}</div></td><td><strong>{order.recipientName}</strong>{order.email && <div className="product-size">{order.email}</div>}</td><td>{order.items.map((item) => `${item.name} · ${item.size} × ${item.quantity}`).join(', ') || '—'}</td><td>{orderHow(order)}</td><td><span className="status-pill">{order.status}</span></td><td>{money(order.totalMinor,order.currency)}{order.discountMinor ? <div className="product-size">−{money(order.discountMinor, order.currency)}</div> : null}</td></tr>)}</tbody></table></div> : <div className="empty-state"><h2>Nothing matches</h2><p>Try another name, fragrance, or filter.</p></div>}
     {error && <div className="notice error">{error}</div>}
     {detail && <article className="order-detail">
-      <div className="admin-top"><div><span className="eyebrow">{detail.paymentMethod === 'cash' ? 'Cash, in person' : 'Paid online'} · {detail.fulfillment === 'sent' ? 'Sent' : detail.fulfillment === 'collected' ? 'Collected' : 'To send'}</span><h2>{detail.recipientName}</h2></div><button type="button" className="icon-button" aria-label="Close order" onClick={() => setSelected(null)}><X size={16}/></button></div>
+      <div className="admin-top"><div><span className="eyebrow">{detail.paymentMethod === 'cash' ? 'Cash, in person' : detail.paymentMethod === 'bank' ? 'Bank transfer' : 'Paid online'} · {detail.fulfillment === 'sent' ? 'Sent' : detail.fulfillment === 'collected' ? 'Collected' : 'To send'}</span><h2>{detail.recipientName}</h2></div><button type="button" className="icon-button" aria-label="Close order" onClick={() => setSelected(null)}><X size={16}/></button></div>
       <p className="product-size">{detail.orderNumber} · {new Date(detail.createdAt).toLocaleString('en-NZ')}{detail.email ? ` · ${detail.email}` : ''}</p>
       <p>{[detail.address1, detail.address2, detail.city, detail.region, detail.postcode].filter(Boolean).join(', ')}</p>
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Fragrance</th><th>Size</th><th>Qty</th><th>Price</th></tr></thead><tbody>{detail.items.map((item, index) => <tr key={`${item.sku}-${index}`}><td><strong>{item.name}</strong><div className="product-size">{item.brand} · {item.sku}</div></td><td>{item.size}</td><td>{item.quantity}</td><td>{money(item.unitPriceMinor * item.quantity, detail.currency)}</td></tr>)}</tbody></table></div>
@@ -1889,9 +1931,16 @@ function BulkAdd({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [rows, setRows] = useState<BulkDraft[]>(() => Array.from({ length: 10 }, blankBulk));
   const [status, setStatus] = useState<'draft' | 'published'>('published');
+  const [allStock, setAllStock] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const setRow = (index: number, key: keyof BulkDraft, value: string) => setRows((current) => current.map((row, i) => i === index ? { ...row, [key]: value } : row));
+  const fillStock = () => {
+    const value = allStock.trim();
+    if (!/^\d+$/.test(value)) { setError('Enter a whole number for stock.'); return; }
+    setError('');
+    setRows((current) => current.map((row) => ({ ...row, stock: value })));
+  };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
@@ -1928,6 +1977,7 @@ function BulkAdd({ onClose }: { onClose: () => void }) {
     </div>
     <p className="product-size wide" style={{margin:0}}>Each row is one bottle. Leave a row blank to skip it. Photos, notes and extra sizes can be added afterwards by editing the fragrance.</p>
     <label>Status<select className="select" value={status} onChange={(event) => setStatus(event.target.value as 'draft' | 'published')}><option value="published">Published</option><option value="draft">Draft</option></select></label>
+    <div className="wide stock-all"><label>Stock for all<input className="field" type="number" min="0" value={allStock} onChange={(event) => setAllStock(event.target.value)} placeholder="Quantity" aria-label="Stock for all rows"/></label><button type="button" className="button button-outline button-small" onClick={fillStock} data-testid="button-fill-bulk-stock">Fill every row</button></div>
     <div className="wide">{rows.map((row, index) => <div className="bulk-row" key={index}>
       <input className="field" placeholder="Name" aria-label={`Fragrance ${index + 1} name`} value={row.name} onChange={(event) => setRow(index, 'name', event.target.value)}/>
       <input className="field" placeholder="Brand" aria-label={`Fragrance ${index + 1} brand`} value={row.brand} onChange={(event) => setRow(index, 'brand', event.target.value)}/>
@@ -1984,7 +2034,7 @@ function shopFamily(value: string) {
 
 function fragranceCode(brand: string, name: string, size: string) {
   const piece = (value: string, length: number) => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/gi, '').slice(0, length).toUpperCase();
-  const ml = size.replace(/\D/g, '') || '100';
+  const ml = size.replace(/\D/g, '') || (/set/i.test(size) ? 'SET' : '100');
   return `${piece(brand, 3) || 'FRG'}-${piece(name, 8) || 'BOTTLE'}-${ml}`;
 }
 
@@ -2044,7 +2094,8 @@ function prepareList(value: string): PreparedFragrance[] {
   return value.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 20).map((query, index) => {
     const found = lookupFragrance(query);
     if (!found) return { key: `${index}-${query}`, known: false, already: '' as const, query, name: query, brand: '', audience: '', concentration: '', scentFamily: '', notes: [], sizes: [], imageUrl: '' };
-    const sizes = bottleSizes(query).map((size) => ({ size, sku: fragranceCode(found.fact.brand, found.fact.name, size), price: '', stock: '' }));
+    const giftSet = /\b(piece set|gift set|shower gel)\b/i.test(query);
+    const sizes = (giftSet ? ['3 piece set'] : bottleSizes(query)).map((size) => ({ size, sku: fragranceCode(found.fact.brand, found.fact.name, size), price: '', stock: '' }));
     return { key: `${index}-${found.fact.brand}-${found.fact.name}`, known: true, already: '' as const, query, name: found.fact.name, brand: found.fact.brand, audience: found.fact.audience, concentration: found.fact.concentration, scentFamily: found.fact.scentFamily, notes: found.fact.notes, sizes, imageUrl: '' };
   });
 }
@@ -2055,9 +2106,16 @@ function StudioPrompt() {
   const [list, setList] = useState('');
   const [rows, setRows] = useState<PreparedFragrance[]>([]);
   const [status, setStatus] = useState<'draft' | 'published'>('draft');
+  const [allStock, setAllStock] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const fillStock = () => {
+    const value = allStock.trim();
+    if (!/^\d+$/.test(value)) { setError('Enter a whole number for quantity.'); return; }
+    setError('');
+    setRows((current) => current.map((row) => row.known && !row.already ? { ...row, sizes: row.sizes.map((size) => ({ ...size, stock: value })) } : row));
+  };
   const setImage = (key: string, imageUrl: string) => setRows((current) => current.map((row) => row.key === key ? { ...row, imageUrl } : row));
   const setSize = (key: string, index: number, field: 'price' | 'stock', value: string) => setRows((current) => current.map((row) => row.key === key ? { ...row, sizes: row.sizes.map((size, sizeIndex) => sizeIndex === index ? { ...size, [field]: value } : size) } : row));
   const prepare = () => {
@@ -2168,6 +2226,7 @@ function StudioPrompt() {
     <div className="wide"><span className="eyebrow">Studio list</span><p className="product-size" style={{margin:'6px 0 0'}}>Paste one fragrance per line. Sizes on the same line, such as 100ml and 120ml, become sizes of that one bottle. You add the price and quantity for each size, and one photo.</p></div>
     <label className="wide">Fragrances to add<textarea className="textarea" rows={6} value={list} onChange={(event) => setList(event.target.value)} placeholder={'Lattafa Khamrah\nRasasi Hawas Ice\nYves Saint Laurent Y'} data-testid="input-studio-prompt"/></label>
     <div className="wide admin-actions"><button type="button" className="button button-outline button-small" onClick={prepare} data-testid="button-prepare-list">Prepare the list</button></div>
+    {!!rows.some((row) => row.known && !row.already) && <div className="wide stock-all"><label>Quantity for all<input className="field" type="number" min="0" value={allStock} onChange={(event) => setAllStock(event.target.value)} placeholder="Quantity" aria-label="Quantity for all sizes"/></label><button type="button" className="button button-outline button-small" onClick={fillStock} data-testid="button-fill-list-stock">Fill every size</button></div>}
     {rows.map((row) => <div className={`prompt-card wide${row.known ? '' : ' unknown'}${row.already ? ' already' : ''}`} key={row.key}>
       {row.already ? <p><strong>{row.already === 'shop' ? 'Already on the shop' : 'Repeated in this list'}: {shopTitle(row)}</strong></p> : row.known ? <>
         <p className="product-brand">{row.brand}</p>
@@ -2273,11 +2332,51 @@ function AdminInventory() {
   const {data:products,isLoading,isError,error,refetch}=useGetAdminProducts({query:{queryKey:getGetAdminProductsQueryKey()}});
   const adjust=useAdjustInventory(); const qc=useQueryClient();
   const [draft,setDraft]=useState<Record<number,{delta:string;reason:string}>>({});
+  const [allStock,setAllStock]=useState('');
+  const [busyAll,setBusyAll]=useState(false);
   const [message,setMessage]=useState('');
   const variants=products?.flatMap(p=>p.variants.filter(v=>!v.sku.startsWith('SAMPLE-')).map(v=>({product:p,variant:v})))||[];
   const change=(id:number,key:'delta'|'reason',value:string)=>setDraft(old=>({...old,[id]:{delta:old[id]?.delta||'',reason:old[id]?.reason||'', [key]:value}}));
   const submit=(id:number)=>{const item=draft[id];if(!item||Number(item.delta)===0||item.reason.trim().length<3){setMessage('Enter a non-zero adjustment and a reason of at least three characters.');return;}setMessage('');adjust.mutate({data:{variantId:id,delta:Number(item.delta),reason:item.reason}},{onSuccess:async()=>{await qc.invalidateQueries({queryKey:getGetAdminProductsQueryKey()});await qc.invalidateQueries({queryKey:getGetAdminDashboardQueryKey()});setDraft(o=>({...o,[id]:{delta:'',reason:''}}));setMessage('Stock adjustment recorded.');},onError:()=>setMessage('Stock could not be adjusted. Please check the amount and try again.')});};
-  return <AdminLayout><div className="admin-top"><div><span className="eyebrow">Stock ledger</span><h1>Inventory</h1></div><button className="button button-outline button-small" type="button" disabled={!products?.length} onClick={() => products && downloadInventory(products)} data-testid="button-download-inventory">Download inventory</button></div>{message&&<div className="notice">{message}</div>}{isLoading?<div className="skeleton" style={{height:220}}/>:isError?<><AdminError error={error}/><button className="button button-small" onClick={()=>void refetch()}>Retry</button></>:variants.length?<div className="table-wrap"><table className="data-table"><thead><tr><th>Product / size</th><th>SKU</th><th>On hand</th><th>Adjust stock</th></tr></thead><tbody>{variants.map(({product,variant})=><tr key={variant.id}><td><strong>{product.name}</strong><div className="product-size">{variant.size}</div></td><td>{variant.sku}</td><td><span className={variant.stock<=3?'status-pill':''}>{variant.stock}</span></td><td><div className="admin-actions"><input className="field" style={{width:76}} type="number" value={draft[variant.id]?.delta||''} onChange={e=>change(variant.id,'delta',e.target.value)} placeholder="+ / −" aria-label={`Stock delta ${variant.id}`} data-testid={`input-stock-delta-${variant.id}`}/><input className="field" style={{width:170}} value={draft[variant.id]?.reason||''} onChange={e=>change(variant.id,'reason',e.target.value)} placeholder="Adjustment reason" aria-label={`Reason ${variant.id}`} data-testid={`input-stock-reason-${variant.id}`}/><button className="button button-outline button-small" disabled={adjust.isPending} onClick={()=>submit(variant.id)} data-testid={`button-adjust-stock-${variant.id}`}>Apply</button></div></td></tr>)}</tbody></table></div>:<EmptyCatalog admin/>}</AdminLayout>;
+  const applyAll = async (mode: 'set' | 'add') => {
+    const amount = Number(allStock);
+    if (!Number.isInteger(amount) || (mode === 'set' && amount < 0) || (mode === 'add' && amount === 0)) {
+      setMessage(mode === 'set' ? 'Enter the stock you want on every bottle, as a whole number.' : 'Enter how many to add to every bottle. Use a minus number to take stock away.');
+      return;
+    }
+    const bottles = variants.length;
+    const prompt = mode === 'set'
+      ? `Set every bottle size to ${amount}? This changes ${bottles} sizes. 2 ml samples stay automatic.`
+      : `Add ${amount} to every bottle size? This changes ${bottles} sizes. 2 ml samples stay automatic.`;
+    if (!window.confirm(prompt)) return;
+    setBusyAll(true);
+    setMessage('');
+    const response = await fetch('/api/admin/inventory/all', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode, amount }),
+    });
+    const body: unknown = await response.json().catch(() => null);
+    setBusyAll(false);
+    const result = body && typeof body === 'object' ? body as { changed?: number; error?: string } : null;
+    if (!response.ok) {
+      setMessage(result?.error || 'Stock could not be updated for every bottle.');
+      return;
+    }
+    await qc.invalidateQueries({ queryKey: getGetAdminProductsQueryKey() });
+    await qc.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() });
+    await qc.invalidateQueries({ queryKey: getGetProductsQueryKey() });
+    setMessage(mode === 'set' ? `Every bottle size is now ${amount}. ${result?.changed ?? 0} sizes changed.` : `${amount} was added to every bottle size. ${result?.changed ?? 0} sizes changed.`);
+  };
+  return <AdminLayout><div className="admin-top"><div><span className="eyebrow">Stock ledger</span><h1>Inventory</h1></div><button className="button button-outline button-small" type="button" disabled={!products?.length} onClick={() => products && downloadInventory(products)} data-testid="button-download-inventory">Download inventory</button></div>
+    <div className="stock-all inventory-all">
+      <label>Stock for all bottles<input className="field" type="number" value={allStock} onChange={(event) => setAllStock(event.target.value)} placeholder="Quantity" aria-label="Stock for all bottles" data-testid="input-stock-all"/></label>
+      <button type="button" className="button button-small" disabled={busyAll || !variants.length} onClick={() => void applyAll('set')} data-testid="button-set-all-stock">{busyAll ? 'Updating…' : 'Set all bottles'}</button>
+      <button type="button" className="button button-outline button-small" disabled={busyAll || !variants.length} onClick={() => void applyAll('add')} data-testid="button-add-all-stock">Add to all bottles</button>
+      <p className="product-size">Type the number you want. Set all bottles puts that stock on every size. Add to all bottles adds that number to what is already there. 2 ml samples stay automatic.</p>
+    </div>
+    {message&&<div className="notice">{message}</div>}{isLoading?<div className="skeleton" style={{height:220}}/>:isError?<><AdminError error={error}/><button className="button button-small" onClick={()=>void refetch()}>Retry</button></>:variants.length?<div className="table-wrap"><table className="data-table"><thead><tr><th>Product / size</th><th>SKU</th><th>On hand</th><th>Adjust stock</th></tr></thead><tbody>{variants.map(({product,variant})=><tr key={variant.id}><td><strong>{product.name}</strong><div className="product-size">{variant.size}</div></td><td>{variant.sku}</td><td><span className={variant.stock<=3?'status-pill':''}>{variant.stock}</span></td><td><div className="admin-actions"><input className="field" style={{width:76}} type="number" value={draft[variant.id]?.delta||''} onChange={e=>change(variant.id,'delta',e.target.value)} placeholder="+ / −" aria-label={`Stock delta ${variant.id}`} data-testid={`input-stock-delta-${variant.id}`}/><input className="field" style={{width:170}} value={draft[variant.id]?.reason||''} onChange={e=>change(variant.id,'reason',e.target.value)} placeholder="Adjustment reason" aria-label={`Reason ${variant.id}`} data-testid={`input-stock-reason-${variant.id}`}/><button className="button button-outline button-small" disabled={adjust.isPending} onClick={()=>submit(variant.id)} data-testid={`button-adjust-stock-${variant.id}`}>Apply</button></div></td></tr>)}</tbody></table></div>:<EmptyCatalog admin/>}</AdminLayout>;
 }
 function AdminRibbons() {
   const qc = useQueryClient();
@@ -2331,7 +2430,7 @@ function AdminRibbons() {
   };
   return <AdminLayout>
     <div className="admin-top"><div><span className="eyebrow">Marks on the bottle</span><h1>Ribbons</h1></div></div>
-    <p className="product-size" style={{ marginTop: 0 }}>Choose a reason, then the fragrances that should wear it. The mark shows on the bottle and on its page.</p>
+    <p className="product-size" style={{ marginTop: 0 }}>Choose a reason, then the fragrances that should wear it. The mark shows on the bottle and on its page. A fragrance added in the last three days wears New on its own, unless you give it another ribbon.</p>
     <div className="ribbon-reasons" role="list">
       {FRAGRANCE_RIBBONS.map((item) => <button type="button" key={item.id} className={`ribbon-reason${reason === item.id ? ' is-current' : ''}`} onClick={() => pick(item.id)} data-testid={`button-ribbon-${item.id}`}>
         <span className={`fragrance-ribbon is-${item.id}`}>{item.label}</span>
@@ -2492,41 +2591,61 @@ function CashFragranceField({ options, value, onChange }: { options: CashOption[
     return () => document.removeEventListener('mousedown', close);
   }, []);
   return <div className="cash-picker" ref={box}>
-    <input className="field" value={query} onChange={(event) => { setQuery(event.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Search brand, name or size" aria-label="Search fragrance for this cash sale" data-testid="input-cash-search" autoComplete="off"/>
+    <input className="field" value={query} onChange={(event) => { setQuery(event.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Search brand, name or size" aria-label="Search fragrance" data-testid="input-cash-search" autoComplete="off"/>
     {open && <div className="cash-results" role="listbox">{matches.length ? matches.map((option) => <button type="button" key={option.id} onClick={() => { onChange(String(option.id)); setQuery(''); setOpen(false); }} data-testid={`button-cash-option-${option.id}`}><span className="product-brand">{option.brand}</span><strong>{option.name}</strong><span className="product-size">{option.sample ? '2 ml sample' : option.size} · {option.stock} on hand</span><span className="cash-price">{money(option.priceMinor)}</span></button>) : <p className="product-size" style={{margin:0,padding:'14px'}}>No fragrance matches that search.</p>}</div>}
     {selected && <div className="cash-choice"><div><p className="product-brand" style={{margin:0}}>{selected.brand}</p><strong>{selected.name}</strong><div className="product-size">{selected.sample ? '2 ml sample' : selected.size} · {money(selected.priceMinor)} · {selected.stock} on hand</div></div><button type="button" onClick={() => onChange('')}>Clear</button></div>}
   </div>;
 }
 
+type BankOrder = CashSale & { address1: string; city: string; region: string; postcode: string; subtotalMinor: number; shippingMinor: number; fulfillment: string };
+
+const emptyCashForm = { recipientName: '', contact: '', note: '', variantId: '', quantity: '1' };
+const emptyBankForm = { ...emptyCashForm, address1: '', city: '', region: '', postcode: '' };
+
 function AdminCash() {
   const qc = useQueryClient();
   const { data: products, isLoading } = useGetAdminProducts({ query: { queryKey: getGetAdminProductsQueryKey() } });
-  const [form, setForm] = useState({ recipientName: '', contact: '', note: '', variantId: '', quantity: '1' });
+  const paymentConfigQuery = useQuery({ queryKey: ['paypal-checkout-config'], queryFn: loadPayPalCheckoutConfig });
+  const [tab, setTab] = useState<'cash' | 'bank'>('cash');
+  const [form, setForm] = useState(emptyCashForm);
+  const [bankForm, setBankForm] = useState(emptyBankForm);
   const [formKey, setFormKey] = useState(0);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [sales, setSales] = useState<CashSale[]>([]);
+  const [bankOrders, setBankOrders] = useState<BankOrder[]>([]);
   const [ledger, setLedger] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const editingSale = sales.find((sale) => sale.id === editingId);
+  const activeForm = tab === 'bank' ? bankForm : form;
+  const editingSale = tab === 'bank' ? bankOrders.find((sale) => sale.id === editingId) : sales.find((sale) => sale.id === editingId);
   const held = new Map((editingSale?.items ?? []).filter((item) => item.variantId != null).map((item) => [item.variantId as number, item.quantity]));
-  const options: CashOption[] = (products ?? []).filter((product) => product.status === 'published').flatMap((product) => product.variants.filter((variant) => variant.stock > 0 || held.has(variant.id) || variant.id === Number(form.variantId)).map((variant) => ({ id: variant.id, brand: product.brand, name: product.name, size: variant.size, sku: variant.sku, priceMinor: variant.priceMinor, stock: variant.stock + (held.get(variant.id) ?? 0), sample: variant.sku.startsWith('SAMPLE-') }))).sort((a, b) => Number(a.sample) - Number(b.sample) || a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
-  const selected = options.find((option) => String(option.id) === form.variantId);
+  const options: CashOption[] = (products ?? []).filter((product) => product.status === 'published').flatMap((product) => product.variants.filter((variant) => variant.stock > 0 || held.has(variant.id) || variant.id === Number(activeForm.variantId)).map((variant) => ({ id: variant.id, brand: product.brand, name: product.name, size: variant.size, sku: variant.sku, priceMinor: variant.priceMinor, stock: variant.stock + (held.get(variant.id) ?? 0), sample: variant.sku.startsWith('SAMPLE-') }))).sort((a, b) => Number(a.sample) - Number(b.sample) || a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
+  const selected = options.find((option) => String(option.id) === activeForm.variantId);
   const available = selected?.stock ?? 0;
-  const quantity = Number(form.quantity);
-  const totalMinor = selected && Number.isInteger(quantity) ? selected.priceMinor * quantity : 0;
+  const quantity = Number(activeForm.quantity);
+  const subtotalMinor = selected && Number.isInteger(quantity) ? selected.priceMinor * quantity : 0;
+  const shippingMinor = tab === 'bank' && selected ? deliveryForSubtotal(paymentConfigQuery.data, subtotalMinor) : 0;
+  const totalMinor = subtotalMinor + (shippingMinor ?? 0);
   const ledgerTerm = ledger.trim().toLowerCase();
   const visibleSales = sales.filter((sale) => !ledgerTerm || [sale.recipientName, sale.contact, sale.note, sale.orderNumber, ...sale.items.map((item) => `${item.name} ${item.size}`)].join(' ').toLowerCase().includes(ledgerTerm));
-  const resetForm = () => { setForm({ recipientName: '', contact: '', note: '', variantId: '', quantity: '1' }); setEditingId(null); setFormKey((key) => key + 1); };
+  const visibleBank = bankOrders.filter((sale) => !ledgerTerm || [sale.recipientName, sale.contact, sale.note, sale.orderNumber, sale.address1, sale.city, sale.postcode, ...sale.items.map((item) => `${item.name} ${item.size}`)].join(' ').toLowerCase().includes(ledgerTerm));
+  const resetForm = () => { setForm(emptyCashForm); setBankForm(emptyBankForm); setEditingId(null); setFormKey((key) => key + 1); };
+  const chooseTab = (next: 'cash' | 'bank') => { setTab(next); setError(''); setMessage(''); setLedger(''); resetForm(); };
   const load = async () => {
-    const response = await fetch('/api/admin/cash-sales', { credentials: 'include' });
-    const body: unknown = await response.json().catch(() => null);
-    if (response.ok && Array.isArray(body)) setSales(body as CashSale[]);
+    const [cashResponse, bankResponse] = await Promise.all([
+      fetch('/api/admin/cash-sales', { credentials: 'include' }),
+      fetch('/api/admin/bank-orders', { credentials: 'include' }),
+    ]);
+    const cashBody: unknown = await cashResponse.json().catch(() => null);
+    const bankBody: unknown = await bankResponse.json().catch(() => null);
+    if (cashResponse.ok && Array.isArray(cashBody)) setSales(cashBody as CashSale[]);
+    if (bankResponse.ok && Array.isArray(bankBody)) setBankOrders(bankBody as BankOrder[]);
   };
   useEffect(() => { void load(); }, []);
   const refreshStock = async () => {
     await qc.invalidateQueries({ queryKey: getGetAdminProductsQueryKey() });
     await qc.invalidateQueries({ queryKey: getGetAdminDashboardQueryKey() });
+    await qc.invalidateQueries({ queryKey: getGetAdminOrdersQueryKey() });
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -2535,6 +2654,26 @@ function AdminCash() {
     if (!selected) { setError('Search for the fragrance and choose it from the list.'); return; }
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) { setError('Quantity must be a whole number from 1 to 10.'); return; }
     if (quantity > available) { setError(`Only ${available} ${available === 1 ? 'is' : 'are'} on hand for that fragrance.`); return; }
+    if (tab === 'bank') {
+      const payload = { recipientName: bankForm.recipientName, contact: bankForm.contact, note: bankForm.note, address1: bankForm.address1, city: bankForm.city, region: bankForm.region, postcode: bankForm.postcode, variantId: Number(bankForm.variantId), quantity };
+      const response = await fetch(editingId ? `/api/admin/bank-orders/${editingId}` : '/api/admin/bank-orders', {
+        method: editingId ? 'PATCH' : 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const body: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        setError(body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : 'Could not save this bank transfer.');
+        return;
+      }
+      const wasEditing = editingId !== null;
+      resetForm();
+      setMessage(wasEditing ? 'Bank transfer updated. The stock and delivery have been adjusted.' : 'Bank transfer recorded. The stock has been reduced, and the order is waiting on Delivery.');
+      await load();
+      await refreshStock();
+      return;
+    }
     const payload = { recipientName: form.recipientName, contact: form.contact, note: form.note, variantId: Number(form.variantId), quantity };
     const response = await fetch(editingId ? `/api/admin/cash-sales/${editingId}` : '/api/admin/cash-sales', {
       method: editingId ? 'PATCH' : 'POST',
@@ -2561,6 +2700,14 @@ function AdminCash() {
     setFormKey((key) => key + 1);
     setForm({ recipientName: sale.recipientName, contact: sale.contact, note: sale.note, variantId: item?.variantId ? String(item.variantId) : '', quantity: String(item?.quantity ?? 1) });
   };
+  const editBank = (sale: BankOrder) => {
+    const item = sale.items[0];
+    setEditingId(sale.id);
+    setError('');
+    setMessage('');
+    setFormKey((key) => key + 1);
+    setBankForm({ recipientName: sale.recipientName, contact: sale.contact, note: sale.note, address1: sale.address1, city: sale.city, region: sale.region, postcode: sale.postcode, variantId: item?.variantId ? String(item.variantId) : '', quantity: String(item?.quantity ?? 1) });
+  };
   const removeSale = async (sale: CashSale) => {
     if (!window.confirm(`Delete ${sale.orderNumber}? The fragrance goes back into stock.`)) return;
     setError('');
@@ -2575,21 +2722,51 @@ function AdminCash() {
     await load();
     await refreshStock();
   };
+  const removeBank = async (sale: BankOrder) => {
+    if (!window.confirm(`Delete ${sale.orderNumber}? The fragrance goes back into stock.`)) return;
+    setError('');
+    const response = await fetch(`/api/admin/bank-orders/${sale.id}`, { method: 'DELETE', credentials: 'include' });
+    const body: unknown = await response.json().catch(() => null);
+    if (!response.ok) {
+      setError(body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : 'Could not delete this bank transfer.');
+      return;
+    }
+    if (editingId === sale.id) resetForm();
+    setMessage('Bank transfer deleted. The stock has been put back.');
+    await load();
+    await refreshStock();
+  };
   return <AdminLayout>
-    <div className="admin-top"><div><span className="eyebrow">In person</span><h1>Cash sales</h1></div></div>
-    <p className="product-size" style={{marginTop:0}}>When someone pays you in cash at a meetup, record it here. It shows as a paid order, with no PayPal charge, and the bottle or sample leaves the inventory.</p>
+    <div className="admin-top"><div><span className="eyebrow">{tab === 'bank' ? 'Paid to your account' : 'In person'}</span><h1>{tab === 'bank' ? 'Bank transfers' : 'Cash sales'}</h1></div></div>
+    <div className="cash-tabs" role="tablist" aria-label="How the money arrived">
+      <button type="button" role="tab" aria-selected={tab === 'cash'} className={tab === 'cash' ? 'is-current' : ''} onClick={() => chooseTab('cash')}>Cash</button>
+      <button type="button" role="tab" aria-selected={tab === 'bank'} className={tab === 'bank' ? 'is-current' : ''} onClick={() => chooseTab('bank')} data-testid="tab-bank-transfer">Bank transfer</button>
+    </div>
+    <p className="product-size" style={{marginTop:0}}>{tab === 'bank' ? 'When someone transfers the money to your account, record it here after it arrives. The order is marked paid, the bottle leaves the inventory, and it waits on Delivery so you can post it. PayPal and card checkout stay as they are.' : 'When someone pays you in cash at a meetup, record it here. It shows as a paid order, with no PayPal charge, and the bottle or sample leaves the inventory.'}</p>
     {error && <div className="notice error">{error}</div>}
     {message && <div className="notice">{message}</div>}
-    <form className="admin-form" onSubmit={(event) => void submit(event)}>
+    {tab === 'cash' ? <form className="admin-form" onSubmit={(event) => void submit(event)}>
       <label>Name<input required className="field" value={form.recipientName} onChange={(e) => setForm({ ...form, recipientName: e.target.value })} data-testid="input-cash-name"/></label>
       <label>Phone or email<input className="field" value={form.contact} onChange={(e) => setForm({ ...form, contact: e.target.value })} placeholder="Optional"/></label>
       <label className="wide">Fragrance<CashFragranceField key={formKey} options={options} value={form.variantId} onChange={(variantId) => setForm({ ...form, variantId })}/></label>
       <label>Quantity<input className="field" type="number" min="1" max="10" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} data-testid="input-cash-quantity"/></label>
-      <div className="cash-total"><span className="product-size" style={{margin:0}}>{selected ? `${quantity || 0} × ${money(selected.priceMinor)}` : 'Choose a fragrance to see the total'}</span><strong>{selected ? money(totalMinor) : '—'}</strong></div>
+      <div className="cash-total"><span className="product-size" style={{margin:0}}>{selected ? `${quantity || 0} × ${money(selected.priceMinor)}` : 'Choose a fragrance to see the total'}</span><strong>{selected ? money(subtotalMinor) : '—'}</strong></div>
       <label className="wide">Note<textarea className="textarea" rows={3} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Where you met, or anything you want to remember"/></label>
       <div className="wide admin-actions"><button className="button button-small" disabled={isLoading} data-testid="button-record-cash">{editingId ? 'Save cash sale' : 'Record cash payment'}</button>{editingId && <button type="button" className="button button-outline button-small" onClick={resetForm}>Cancel edit</button>}</div>
-    </form>
-    {sales.length ? <><div className="catalog-tools"><label style={{position:'relative',flex:1}}><Search size={15} style={{position:'absolute',left:13,top:14,color:'#77736b'}}/><input className="field" style={{paddingLeft:38,maxWidth:'none'}} value={ledger} onChange={(e) => setLedger(e.target.value)} placeholder="Search recorded sales by person, fragrance or order" aria-label="Search cash sales" data-testid="input-search-cash-sales"/></label></div>{visibleSales.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>When</th><th>Person</th><th>Items</th><th>Total</th><th></th></tr></thead><tbody>{visibleSales.map((sale) => <tr key={sale.id}><td>{new Date(sale.createdAt).toLocaleDateString('en-NZ')}<div className="product-size">{sale.orderNumber}</div></td><td><strong>{sale.recipientName}</strong>{sale.contact && <div className="product-size">{sale.contact}</div>}{sale.note && <div className="product-size">{sale.note}</div>}</td><td>{sale.items.map((item) => `${item.name} · ${item.size} × ${item.quantity}`).join(', ')}</td><td>{money(sale.totalMinor)}</td><td><div className="admin-actions"><button type="button" className="button button-outline button-small" onClick={() => editSale(sale)}>Edit</button><button type="button" className="button button-outline button-small" onClick={() => void removeSale(sale)}>Delete</button></div></td></tr>)}</tbody></table></div> : <div className="empty-state"><h2>Nothing matches</h2><p>Try another name or fragrance.</p></div>}</> : <EmptyAdmin message="No cash sales recorded yet."/>}
+    </form> : <form className="admin-form" onSubmit={(event) => void submit(event)}>
+      <label>Name<input required className="field" value={bankForm.recipientName} onChange={(e) => setBankForm({ ...bankForm, recipientName: e.target.value })} data-testid="input-bank-name"/></label>
+      <label>Phone or email<input className="field" value={bankForm.contact} onChange={(e) => setBankForm({ ...bankForm, contact: e.target.value })} placeholder="Optional"/></label>
+      <label className="wide">Street address<input required className="field" value={bankForm.address1} onChange={(e) => setBankForm({ ...bankForm, address1: e.target.value })} data-testid="input-bank-address"/></label>
+      <label>City<input required className="field" value={bankForm.city} onChange={(e) => setBankForm({ ...bankForm, city: e.target.value })}/></label>
+      <label>Postcode<input required className="field" value={bankForm.postcode} onChange={(e) => setBankForm({ ...bankForm, postcode: e.target.value })}/></label>
+      <label>Region<input className="field" value={bankForm.region} onChange={(e) => setBankForm({ ...bankForm, region: e.target.value })} placeholder="Optional"/></label>
+      <label className="wide">Fragrance<CashFragranceField key={formKey} options={options} value={bankForm.variantId} onChange={(variantId) => setBankForm({ ...bankForm, variantId })}/></label>
+      <label>Quantity<input className="field" type="number" min="1" max="10" value={bankForm.quantity} onChange={(e) => setBankForm({ ...bankForm, quantity: e.target.value })} data-testid="input-bank-quantity"/></label>
+      <div className="cash-total"><span className="product-size" style={{margin:0}}>{selected ? `${quantity || 0} × ${money(selected.priceMinor)}${shippingMinor ? ` + ${money(shippingMinor)} delivery` : shippingMinor === 0 ? ' · free delivery' : ''}` : 'Choose a fragrance to see the total'}</span><strong>{selected && shippingMinor !== undefined ? money(totalMinor) : '—'}</strong></div>
+      <label className="wide">Note<textarea className="textarea" rows={3} value={bankForm.note} onChange={(e) => setBankForm({ ...bankForm, note: e.target.value })} placeholder="The transfer reference, or anything you want to remember"/></label>
+      <div className="wide admin-actions"><button className="button button-small" disabled={isLoading} data-testid="button-record-bank">{editingId ? 'Save bank transfer' : 'Record bank transfer'}</button>{editingId && <button type="button" className="button button-outline button-small" onClick={resetForm}>Cancel edit</button>}</div>
+    </form>}
+    {tab === 'cash' ? (sales.length ? <><div className="catalog-tools"><label style={{position:'relative',flex:1}}><Search size={15} style={{position:'absolute',left:13,top:14,color:'#77736b'}}/><input className="field" style={{paddingLeft:38,maxWidth:'none'}} value={ledger} onChange={(e) => setLedger(e.target.value)} placeholder="Search recorded sales by person, fragrance or order" aria-label="Search cash sales" data-testid="input-search-cash-sales"/></label></div>{visibleSales.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>When</th><th>Person</th><th>Items</th><th>Total</th><th></th></tr></thead><tbody>{visibleSales.map((sale) => <tr key={sale.id}><td>{new Date(sale.createdAt).toLocaleDateString('en-NZ')}<div className="product-size">{sale.orderNumber}</div></td><td><strong>{sale.recipientName}</strong>{sale.contact && <div className="product-size">{sale.contact}</div>}{sale.note && <div className="product-size">{sale.note}</div>}</td><td>{sale.items.map((item) => `${item.name} · ${item.size} × ${item.quantity}`).join(', ')}</td><td>{money(sale.totalMinor)}</td><td><div className="admin-actions"><button type="button" className="button button-outline button-small" onClick={() => editSale(sale)}>Edit</button><button type="button" className="button button-outline button-small" onClick={() => void removeSale(sale)}>Delete</button></div></td></tr>)}</tbody></table></div> : <div className="empty-state"><h2>Nothing matches</h2><p>Try another name or fragrance.</p></div>}</> : <EmptyAdmin message="No cash sales recorded yet."/>) : (bankOrders.length ? <><div className="catalog-tools"><label style={{position:'relative',flex:1}}><Search size={15} style={{position:'absolute',left:13,top:14,color:'#77736b'}}/><input className="field" style={{paddingLeft:38,maxWidth:'none'}} value={ledger} onChange={(e) => setLedger(e.target.value)} placeholder="Search bank transfers by person, address, fragrance or order" aria-label="Search bank transfers" data-testid="input-search-bank-orders"/></label></div>{visibleBank.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>When</th><th>Person</th><th>Items</th><th>Total</th><th></th></tr></thead><tbody>{visibleBank.map((sale) => <tr key={sale.id}><td>{new Date(sale.createdAt).toLocaleDateString('en-NZ')}<div className="product-size">{sale.orderNumber}</div><div className="product-size">{sale.fulfillment === 'sent' ? 'Sent' : 'To send'}</div></td><td><strong>{sale.recipientName}</strong>{sale.contact && <div className="product-size">{sale.contact}</div>}<div className="product-size">{[sale.address1, sale.city, sale.postcode].filter(Boolean).join(', ')}</div>{sale.note && <div className="product-size">{sale.note}</div>}</td><td>{sale.items.map((item) => `${item.name} · ${item.size} × ${item.quantity}`).join(', ')}</td><td>{money(sale.totalMinor)}{sale.shippingMinor ? <div className="product-size">Includes {money(sale.shippingMinor)} delivery</div> : <div className="product-size">Free delivery</div>}</td><td><div className="admin-actions">{sale.fulfillment !== 'sent' && <button type="button" className="button button-outline button-small" onClick={() => editBank(sale)}>Edit</button>}{sale.fulfillment !== 'sent' && <button type="button" className="button button-outline button-small" onClick={() => void removeBank(sale)}>Delete</button>}</div></td></tr>)}</tbody></table></div> : <div className="empty-state"><h2>Nothing matches</h2><p>Try another name, address or fragrance.</p></div>}</> : <EmptyAdmin message="No bank transfers recorded yet."/>)}
   </AdminLayout>;
 }
 
