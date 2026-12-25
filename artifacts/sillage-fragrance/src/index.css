@@ -154,6 +154,9 @@ button { cursor: pointer; }
 .ribbon-bottle.is-on { border-color: #1c1916; background: #f7f3eb; }
 .ribbon-bottle .product-art { width: 100%; }
 .product-art img { width: 100%; height: 100%; object-fit: contain; }
+.catalog-results .product-card .product-art img { transition: transform .45s cubic-bezier(.2,.7,.2,1); }
+.catalog-results .product-card:hover .product-art img,
+.catalog-results .product-card:focus-visible .product-art img { transform: scale(1.08); }
 .art-placeholder { width: 100%; height: 100%; min-height: 250px; display: grid; place-items: center; position: relative; background: radial-gradient(ellipse at 50% 42%, #efede5, #ded9cf 69%, #d3cec3); }
 .art-placeholder:before { content:''; width: 28%; height: 58%; border-radius: 9px 9px 14px 14px; position: absolute; bottom: 15%; background: linear-gradient(90deg,#aaa69d,#dedbd3 28%,#c5c1b8 75%,#aaa69d); box-shadow: 12px 16px 25px #756f6244; }
 .art-placeholder:after { content:''; width: 10%; height: 12%; position:absolute; bottom:73%; background:#aaa69d; border-radius:2px 2px 0 0; box-shadow:0 -8px 0 -2px #c5c1b8; }
