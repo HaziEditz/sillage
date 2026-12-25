@@ -236,6 +236,8 @@ export interface AdminDashboard {
   paidTodayMinor: number;
   toSendCount: number;
   collectedCount: number;
+  totalOrders: number;
+  averageOrdersPerWeek: number;
   recentOrders: Order[];
 }
 

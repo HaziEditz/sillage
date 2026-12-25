@@ -1782,12 +1782,16 @@ function AdminOverview() {
   return <AdminLayout><div className="admin-top"><div><span className="eyebrow">Store overview</span><h1>Good morning.</h1></div><Link className="button button-outline button-small" href="/admin/products">Manage collection</Link></div>
     {isLoading?<div className="metric-grid">{[1,2,3,4].map((i)=><div className="metric skeleton" key={i}/>)}</div>:isError?<><AdminError error={error}/><button className="button button-outline button-small" onClick={()=>void refetch()}>Retry</button></>:<>
       {data && <><div className="metric-grid"><Metric label="Products" value={data.productCount}/><Metric label="Low stock" value={data.lowStockCount}/><Metric label="Pending orders" value={data.pendingOrders}/><Metric label="Paid sales" value={money(data.paidSalesMinor)}/></div>
-      <div className="metric-grid"><Metric label="Paid today" value={money(data.paidTodayMinor)}/><Metric label="To send" value={data.toSendCount}/><Metric label="Collected in person" value={data.collectedCount}/></div>
+      <div className="metric-grid"><Metric label="Total orders" value={data.totalOrders}/><Metric label="Average orders a week" value={weeklyOrders(data.averageOrdersPerWeek)}/><Metric label="Paid today" value={money(data.paidTodayMinor)}/><Metric label="To send" value={data.toSendCount}/></div>
+      <div className="metric-grid"><Metric label="Collected in person" value={data.collectedCount}/></div>
       <div className="section-top"><div><span className="eyebrow">Latest activity</span><h2 className="section-heading" style={{fontSize:34}}>Recent orders</h2></div><Link className="eyebrow" href="/admin/orders">All orders <ArrowRight size={13}/></Link></div>
       {data.recentOrders.length?<OrderTable orders={data.recentOrders}/>:<EmptyAdmin message="Orders will appear here when customers complete checkout."/>}
       </>}
     </>}
   </AdminLayout>;
+}
+function weeklyOrders(value: number) {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 function Metric({label,value}:{label:string;value:string|number}){return <div className="metric"><span>{label}</span><strong>{value}</strong></div>;}
 function EmptyAdmin({message}:{message:string}){return <div className="notice">{message}</div>;}

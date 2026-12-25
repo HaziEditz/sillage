@@ -133,6 +133,8 @@ export const GetAdminDashboardResponse = zod.object({
   "paidTodayMinor": zod.number().int(),
   "toSendCount": zod.number().int(),
   "collectedCount": zod.number().int(),
+  "totalOrders": zod.number().int(),
+  "averageOrdersPerWeek": zod.number(),
   "recentOrders": zod.array(zod.object({
   "id": zod.number().int(),
   "orderNumber": zod.string(),

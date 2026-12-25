@@ -1126,7 +1126,7 @@ router.delete("/admin/reviews/:id", requireAdmin, async (req, res): Promise<void
 });
 
 router.get("/admin/dashboard", requireAdmin, async (req, res): Promise<void> => {
-  const [productCount, lowStockRows, pendingRows, salesRows, recent, paidTodayRows, toSendRows, collectedRows] =
+  const [productCount, lowStockRows, pendingRows, salesRows, recent, paidTodayRows, toSendRows, collectedRows, paidOrderRows] =
     await Promise.all([
       db.select({ total: count() }).from(productsTable),
       db
@@ -1155,7 +1155,16 @@ router.get("/admin/dashboard", requireAdmin, async (req, res): Promise<void> => 
         eq(ordersTable.status, "paid"),
         eq(ordersTable.paymentMethod, "cash"),
       )),
+      db.select({
+        total: count(),
+        firstPaid: min(sql`COALESCE(${ordersTable.paidAt}, ${ordersTable.createdAt})`),
+      }).from(ordersTable).where(eq(ordersTable.status, "paid")),
     ]);
+  const totalOrders = Number(paidOrderRows[0]?.total ?? 0);
+  const firstPaid = paidOrderRows[0]?.firstPaid ? new Date(paidOrderRows[0].firstPaid) : null;
+  const weeksOpen = firstPaid && !Number.isNaN(firstPaid.getTime())
+    ? Math.max(1, (Date.now() - firstPaid.getTime()) / (7 * 24 * 60 * 60 * 1000))
+    : 1;
   const payload = {
     productCount: Number(productCount[0]?.total ?? 0),
     lowStockCount: Number(lowStockRows[0]?.total ?? 0),
@@ -1164,6 +1173,8 @@ router.get("/admin/dashboard", requireAdmin, async (req, res): Promise<void> => 
     paidTodayMinor: Number(paidTodayRows[0]?.total ?? 0),
     toSendCount: Number(toSendRows[0]?.total ?? 0),
     collectedCount: Number(collectedRows[0]?.total ?? 0),
+    totalOrders,
+    averageOrdersPerWeek: totalOrders ? Math.round((totalOrders / weeksOpen) * 10) / 10 : 0,
     recentOrders: await ordersForStudio(recent),
   };
   req.log.info("Loaded admin overview");

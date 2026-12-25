@@ -461,6 +461,11 @@ components:
         lowStockCount: { type: integer }
         pendingOrders: { type: integer }
         paidSalesMinor: { type: integer }
+        paidTodayMinor: { type: integer }
+        toSendCount: { type: integer }
+        collectedCount: { type: integer }
+        totalOrders: { type: integer }
+        averageOrdersPerWeek: { type: number }
         recentOrders:
           type: array
           items: { $ref: "#/components/schemas/Order" }
